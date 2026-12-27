@@ -69,6 +69,16 @@ button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--go
 .contraRow{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:13px;color:var(--muted)}
 .contraRow select{flex:1;width:auto;padding:8px 10px;font-size:14px}
 .contraRow button{flex:0 0 auto;padding:8px 12px;font-size:13px}
+.teamCardOrig{border-top:6px solid var(--tc,#34d399);border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:#062e1f}
+.tcHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tcHead b{font-size:20px;color:var(--text)}
+.tcBadge{background:#0a4530;border:1px solid var(--line);color:var(--gold2);font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tcSum{margin:6px 0 8px;font-size:14px;color:var(--muted)}
+.tcPlayer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px;font-weight:600}
+.tcPlayer:last-child{border-bottom:0}
+.outlineGold{background:transparent;border:2px solid var(--gold);color:var(--gold2);min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
+.btnGray{background:#5b6b62;color:#fff;min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
+.confirmRed{background:#dc2626!important;color:#fff!important;min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
 .scoreCard{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;background:#062e1f;border:2px solid var(--gold);border-radius:14px;padding:14px 10px;margin-bottom:12px}
 .scoreCard .scoreTeam{flex:1;min-width:0}
 .scoreCard .scoreTeam b{display:block;font-size:15px;color:var(--gold2);margin-bottom:2px}
@@ -122,16 +132,20 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
 <main>
 <div id="modeNotice" class="notice">Modo local — dados só neste aparelho. Configure o Supabase (ver README) para o modo compartilhado entre os ADMs.</div>
 
-<!-- SORTEIO -->
+<!-- SORTEIO — ordem da versão original: Jogo em campo → Quem fez gol? → Times → Resultados de hoje → Sortear novamente / Limpar times → Jogadores por time → Plantel -->
 <section id="tab-sorteio">
-  <div class="card"><h2>Jogadores por time</h2><div class="row" id="sizeRow"></div>
-  <p class="muted" id="preview"></p><p class="muted" id="admCount"></p></div>
-
   <div class="card"><h2>Jogo em campo</h2><div id="matchArea"><p class="muted">Sorteie os times para começar.</p></div>
   <div class="row" style="margin-top:10px"><button id="endMatchBtn" class="ghost">Encerrar jogo</button><button id="undoGoalBtn" class="ghost small">Desfazer gol</button></div>
   <p class="muted" id="endPreview"></p></div>
 
-  <div class="card"><h2>Próximos</h2><div id="queueArea"><p class="muted">Nenhum time na fila.</p></div></div>
+  <div class="card"><h2>Times</h2><div id="queueArea"><p class="muted">Nenhum time na fila.</p></div></div>
+
+  <div class="card"><h2>Resultados de hoje</h2><div id="todayResults"><p class="muted">Nenhum jogo encerrado hoje ainda.</p></div></div>
+
+  <div class="row" style="margin-bottom:14px"><button id="redrawBtn" class="outlineGold">Sortear novamente</button><button id="clearTeamsBtn" class="btnGray">Limpar times</button><button id="cancelClearBtn" class="btnGray" style="display:none">Cancelar</button></div>
+
+  <div class="card"><h2>Jogadores por time</h2><div class="row" id="sizeRow"></div>
+  <p class="muted" id="preview"></p><p class="muted" id="admCount"></p></div>
 
   <div class="card"><h2>Plantel <span class="muted" id="plantelCount"></span></h2>
     <div class="row"><input id="newName" placeholder="Nome do jogador" style="flex:2"><span>Habilidade</span><select id="newSkill" style="width:80px"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select><button id="addPlayerBtn">Adicionar</button></div>
