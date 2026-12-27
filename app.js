@@ -3,7 +3,7 @@ const BRL=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const todayStr=()=>new Date().toISOString().slice(0,10);
 const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let state={teamSize:5,players:[],queue:[],current:null,score:{a:0,b:0},goals:[],matches:[],transactions:[],payValue:20};
+let state={teamSize:5,players:[],queue:[],current:null,score:{a:0,b:0},goals:[],matches:[],transactions:[],payValue:20,pendingEnd:false};
 let sb=null, shared=false;
 function cfg(){try{return window.RESENHA_CONFIG||{}}catch(e){return{}}}
 function initSupabase(){const c=cfg(); if(c.SUPABASE_URL&&c.SUPABASE_ANON_KEY&&!String(c.SUPABASE_URL).includes('SEU_')&&window.supabase){try{sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);shared=true;}catch(e){sb=null;}} const n=document.getElementById('modeNotice'); if(shared){n.className='notice ok';n.textContent='Modo compartilhado ativo — todos os ADMs no mesmo link veem os mesmos dados.';} }
@@ -40,10 +40,11 @@ function fillSobra(loser){
     else { q.push(rest.splice(0,state.teamSize)); }
   }
 }
-function endMatch(){
+function endMatch(keepIdx){
   if(!state.current) return;
+  state.pendingEnd=false;
   const [ai,bi]=state.current; const a=state.queue[ai], b=state.queue[bi];
-  if(state.score.a===state.score.b){ const keep=confirm('Empate. Clique OK para manter o Time '+(ai+1)+' em campo, ou Cancelar para manter o Time '+(bi+1)+'.')?ai:bi; const loser=keep===ai?b:a; recordMatch(a,b); state.queue.splice(Math.max(ai,bi),1); state.queue.splice(Math.min(ai,bi),1); state.queue.unshift(keep===ai?a:b); fillSobra(loser); }
+  if(state.score.a===state.score.b){ const keep=keepIdx!=null?keepIdx:(confirm('Empate. Clique OK para manter o Time '+(ai+1)+' em campo, ou Cancelar para manter o Time '+(bi+1)+'.')?ai:bi); const loser=keep===ai?b:a; recordMatch(a,b); state.queue.splice(Math.max(ai,bi),1); state.queue.splice(Math.min(ai,bi),1); state.queue.unshift(keep===ai?a:b); fillSobra(loser); }
   else { const win=state.score.a>state.score.b?ai:bi, lose=win===ai?bi:ai; const winner=state.queue[win], loser=state.queue[lose]; recordMatch(a,b); state.queue.splice(Math.max(ai,bi),1); state.queue.splice(Math.min(ai,bi),1); state.queue.unshift(winner); fillSobra(loser); }
   state.current=state.queue.length>=2 && state.queue[0].length===state.teamSize && state.queue[1].length===state.teamSize ? [0,1] : (state.queue.length>=2?[0,1]:null);
   state.score={a:0,b:0}; state.goals=[]; save(); render();
@@ -56,6 +57,21 @@ function addGoal(playerId,own){
   else { if(inA)state.score.a++; else state.score.b++; state.goals.push({name:p.name,date:todayStr(),own:false}); }
   save(); render();
 }
+// ---------- helpers de apresentação (só visual, sem mudar a lógica) ----------
+function teamNames(team){return (team||[]).map(p=>p.name);}
+function sameRoster(a,b){return [...a].sort().join('|')=== [...b].sort().join('|');}
+function teamWins(team){ // vitórias desta escalação exata, registradas em state.matches
+  const names=teamNames(team); if(!names.length) return 0;
+  return state.matches.filter(m=> (m.sa>m.sb && sameRoster(m.a,names)) || (m.sb>m.sa && sameRoster(m.b,names))).length;
+}
+function gameNumber(){ return state.matches.length+1; }
+function teamLabel(i,team){ const n=team.length, sobra=n<state.teamSize; return `Time ${i+1}${sobra?` (${n} jogador${n===1?'':'es'} — sobra)`:''}`; }
+function nextLineHtml(){
+  const q=state.queue; if(q.length<=2) return '';
+  const next=teamLabel(2,q[2]);
+  const waiting=q.slice(3).map((t,i)=>teamLabel(i+3,t));
+  return `<p class="nextLine">Próximo: <b>${next}</b>${waiting.length?` • Esperando: ${waiting.join(', ')}`:''}</p>`;
+}
 // ---------- render ----------
 const $=id=>document.getElementById(id);
 function render(){
@@ -67,15 +83,37 @@ function render(){
   $('preview').textContent=conf?`Prévia: ${sizes.join(' + ')}  (${conf} confirmados)`:'Confirme jogadores para ver a prévia.';
   $('admCount').textContent=`ADMs marcados: ${state.players.filter(p=>p.isAdm).length}`;
   $('plantelCount').textContent=`${conf} de ${state.players.length} confirmados`;
-  // match
+  // match — layout da versão original: cartão de placar + cartão "QUEM FEZ GOL?"
   const ma=$('matchArea');
   if(state.current){ const [ai,bi]=state.current; const A=state.queue[ai]||[],B=state.queue[bi]||[];
-    const teamCard=(label,team)=>`<div class="teamCard"><h3>${label}</h3>${team.map(p=>`<div class="matchPlayer"><div class="mp-name">${p.name}${p.isAdm?' <span class="badge">ADM</span>':''}</div><div class="mp-btns"><button class="small" onclick="window.__goal('${p.id}',false)">+ Gol</button><button class="small ghost" onclick="window.__goal('${p.id}',true)">Contra</button></div></div>`).join('')||'<p class="muted">Sem jogadores.</p>'}</div>`;
-    ma.innerHTML=`<div class="scoreCard"><div class="scoreTeam"><b>Time ${ai+1}</b><div class="score">${state.score.a}</div></div><div class="scoreX">×</div><div class="scoreTeam"><b>Time ${bi+1}</b><div class="score">${state.score.b}</div></div></div>${teamCard('Time '+(ai+1),A)}${teamCard('Time '+(bi+1),B)}`;
+    const tied=state.score.a===state.score.b;
+    const goalGroup=(label,team,goals,side,cls)=>{
+      return `<div class="goalTeamHead ${cls}"><b>${label}</b><span>${goals} gol${goals===1?'':'s'}</span></div>`
+        + (team.map(p=>`<div class="goalRow"><span class="goalName">${p.name}${p.isAdm?' <span class="badge">ADM</span>':''}</span><span class="goalBtns"><button class="goalBtn" onclick="window.__goal('${p.id}',false)">+ Gol</button><button class="contraBtn" onclick="window.__goal('${p.id}',true)">Contra</button></span></div>`).join('')||'<p class="muted">Sem jogadores.</p>');
+    };
+    ma.innerHTML=`
+    <div class="matchTop">
+      <div class="jogoLabel">JOGO ${gameNumber()} • EM CAMPO</div>
+      <div class="scoreBig">
+        <div class="sb-team t1"><b>Time ${ai+1}</b><span class="wins">${teamWins(A)} vitória${teamWins(A)===1?'':'s'}</span></div>
+        <div class="sb-mid"><span class="sb-num">${state.score.a}</span><span class="sb-x">×</span><span class="sb-num">${state.score.b}</span></div>
+        <div class="sb-team t2"><b>Time ${bi+1}</b><span class="wins">${teamWins(B)} vitória${teamWins(B)===1?'':'s'}</span></div>
+      </div>
+      ${nextLineHtml()}
+      ${state.pendingEnd&&tied?`<div class="drawBox"><p>Empate — quem fica em campo?</p><div class="keepBtns"><button class="keep1" onclick="window.__keepDraw(${ai})">Time ${ai+1} fica</button><button class="keep2" onclick="window.__keepDraw(${bi})">Time ${bi+1} fica</button></div><button class="cancelDraw" onclick="window.__cancelDraw()">Continuar jogando</button></div>`:''}
+    </div>
+    <div class="card goalsCard"><h2 class="goalsTitle">QUEM FEZ GOL?</h2>
+      ${goalGroup('Time '+(ai+1),A,state.score.a,'a','t1')}
+      ${goalGroup('Time '+(bi+1),B,state.score.b,'b','t2')}
+    </div>`;
     const sobra=state.queue.find(t=>t.length<state.teamSize);
     $('endPreview').textContent=sobra?`Ao encerrar, o perdedor completa a sobra (${sobra.length}/${state.teamSize}) e o resto forma o próximo time.`:'Ao encerrar, o perdedor vai para o fim da fila.';
   } else { ma.innerHTML='<p class="muted">Sorteie os times para começar.</p>'; $('endPreview').textContent=''; }
   $('endMatchBtn').disabled=!state.current;
+  // barra inferior: confirmados + prévia + selo no Pagamentos
+  $('drawBarCount').textContent=`${conf} confirmado${conf===1?'':'s'}`;
+  $('drawBarSizes').textContent=conf?`${sizes.join(' + ')} • ${state.players.length-conf} fora`:'Confirme jogadores para sortear.';
+  const pb=$('payBadge'); pb.textContent=conf; pb.style.display=conf?'flex':'none';
   $('queueArea').innerHTML=state.queue.length? state.queue.map((t,i)=>{const isCur=state.current&&state.current.includes(i);return `<div class="team ${t.length<state.teamSize?'next':''}"><h3>Time ${i+1}${isCur?' — em campo':''}${t.length<state.teamSize?' — Sobra • aguardando completar':''}</h3>${t.map(p=>`<div class="queuePlayer">${p.name}${p.isAdm?' <span class="badge">ADM</span>':''}</div>`).join('')||'—'}</div>`;}).join(''):'<p class="muted">Nenhum time na fila.</p>';
   // plantel alphabetical
   const sorted=[...state.players].sort((a,b)=>norm(a.name).localeCompare(norm(b.name)));
@@ -119,6 +157,9 @@ function payReport(){
 function shareText(text){ if(navigator.share){navigator.share({text}).catch(()=>{});} else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>alert('Texto copiado. Cole no WhatsApp.'));} else {prompt('Copie o texto:',text);} }
 // ---------- global handlers ----------
 window.__goal=(id,own)=>addGoal(id,own);
+window.__keepDraw=idx=>{ if(!state.current) return; endMatch(idx); };
+window.__cancelDraw=()=>{ state.pendingEnd=false; save(); render(); };
+window.__contra=side=>{ const sel=$('contraSel-'+side); if(!sel||!sel.value) return; addGoal(sel.value,true); };
 window.__toggleConfirm=id=>{const p=state.players.find(x=>x.id===id);p.confirmed=!p.confirmed;save();render();};
 window.__toggleAdm=id=>{const p=state.players.find(x=>x.id===id);p.isAdm=!p.isAdm;save();render();};
 window.__editPlayer=id=>{const p=state.players.find(x=>x.id===id);const n=prompt('Nome:',p.name);if(n)p.name=n.trim();const s=prompt('Habilidade 1-5:',p.skill);if(s)p.skill=Math.min(5,Math.max(1,+s||p.skill));save();render();};
@@ -136,7 +177,8 @@ $('bulkBtn').onclick=()=>{const lines=$('bulkNames').value.split('\n').map(s=>s.
 $('confirmAllBtn').onclick=()=>{state.players.forEach(p=>p.confirmed=true);save();render();};
 $('unconfirmAllBtn').onclick=()=>{ if(state.players.some(p=>p.paid)&&!confirm('Desmarcar todos e zerar pagamentos?'))return; state.players.forEach(p=>{p.confirmed=false; if(p.paid){p.paid=false;p.method=null;}}); state.transactions=state.transactions.filter(t=>!t.desc.startsWith('Pagamento — ')); save();render();};
 $('drawBtn').onclick=doDraw;
-$('endMatchBtn').onclick=()=>{if(!state.current)return; if(!confirm('Encerrar este jogo? O perdedor completa a sobra / vai para o fim da fila.'))return; endMatch();};
+$('drawAgainBtn').onclick=doDraw;
+$('endMatchBtn').onclick=()=>{if(!state.current)return; if(state.score.a===state.score.b){ state.pendingEnd=true; save(); render(); return; } if(!confirm('Encerrar este jogo? O perdedor completa a sobra / vai para o fim da fila.'))return; endMatch();};
 $('undoGoalBtn').onclick=()=>{const g=state.goals.pop(); if(!g)return; if(g.own){ /* contra: desfaz no placar oposto */ } // simplificado: recalcula a partir dos gols restantes
   // Recalcula placar a partir de state.goals não é possível sem times; apenas volta 1 no placar maior
   if(state.score.a>=state.score.b&&state.score.a>0)state.score.a--; else if(state.score.b>0)state.score.b--; save();render();};

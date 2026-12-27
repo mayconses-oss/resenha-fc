@@ -13,7 +13,7 @@
 header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#062e1f,#041f15);border-bottom:2px solid var(--gold);padding:12px 14px;display:flex;gap:12px;align-items:center}
 header img{width:64px;height:64px;object-fit:cover;border-radius:14px;border:2px solid var(--gold)}
 header h1{margin:0;color:var(--gold2);font-size:26px;letter-spacing:.5px;line-height:1} header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-main{max-width:920px;margin:0 auto;padding:14px 14px 110px}
+main{max-width:920px;margin:0 auto;padding:14px 14px 200px}
 .notice{background:#3a2f00;border:1px solid var(--gold);color:#ffe9a8;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px}
 .notice.ok{background:#0f3d24;border-color:#2e7d4f;color:#c8f0d4}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
@@ -32,6 +32,43 @@ button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--go
 .mp-name{font-weight:700;font-size:16px;line-height:1.3}
 .mp-btns{display:flex;gap:8px;flex-wrap:wrap}
 .mp-btns button{flex:1;min-height:44px;padding:10px 12px;font-size:14px}
+/* --- Jogo em campo (layout da versão original) --- */
+.matchTop{background:linear-gradient(180deg,#0a4530,#062e1f);border:2px solid var(--gold);border-radius:18px;padding:18px 14px 16px;margin-bottom:14px;text-align:center}
+.matchTop .jogoLabel{font-size:13px;font-weight:800;letter-spacing:3px;color:var(--muted);margin-bottom:10px}
+.scoreBig{display:flex;align-items:flex-start;justify-content:center;gap:14px}
+.scoreBig .sb-team{flex:1;min-width:0}
+.scoreBig .sb-team b{display:block;font-size:clamp(22px,7vw,32px);font-weight:900;line-height:1.1}
+.scoreBig .sb-team.t1 b{color:#2fd6a3}
+.scoreBig .sb-team.t2 b{color:var(--gold2)}
+.scoreBig .sb-team .wins{display:block;margin-top:4px;font-size:14px;color:var(--muted);font-weight:600}
+.scoreBig .sb-mid{flex:0 0 auto;display:flex;align-items:baseline;gap:6px;font-weight:900;color:#fff;line-height:1}
+.scoreBig .sb-mid .sb-num{font-size:clamp(44px,14vw,64px)}
+.scoreBig .sb-mid .sb-x{font-size:28px;color:var(--gold2)}
+.nextLine{margin:14px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}
+.nextLine b{color:var(--text)}
+.drawBox{margin-top:14px}
+.drawBox p{margin:0 0 12px;font-size:17px;font-weight:800;color:var(--text)}
+.keepBtns{display:flex;gap:12px}
+.keepBtns button{flex:1;min-height:56px;border-radius:16px;font-size:17px;font-weight:900;padding:12px 8px}
+.keepBtns .keep1{background:#2fd6a3;color:#04231a}
+.keepBtns .keep2{background:var(--gold);color:#231a00}
+.drawBox .cancelDraw{display:inline-block;margin-top:10px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.goalsTitle{font-size:18px;font-weight:900;letter-spacing:1px;color:var(--text);margin:0 0 12px}
+.goalTeamHead{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}
+.goalTeamHead:first-of-type{margin-top:0}
+.goalTeamHead b{font-size:18px}
+.goalTeamHead.t1 b{color:#2fd6a3}
+.goalTeamHead.t2 b{color:var(--gold2)}
+.goalTeamHead span{font-size:16px;font-weight:800;color:var(--text)}
+.goalRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.goalRow:last-of-type{border-bottom:0}
+.goalRow .goalName{font-size:16px;font-weight:600}
+.goalBtn{flex:0 0 auto;min-width:96px;min-height:46px;border-radius:999px;background:#2fd6a3;color:#04231a;font-size:16px;font-weight:900;padding:10px 20px}
+.goalBtns{flex:0 0 auto;display:flex;gap:8px;align-items:center}
+.contraBtn{flex:0 0 auto;min-height:46px;border-radius:999px;background:transparent;border:2px solid var(--gold);color:var(--gold2);font-size:14px;font-weight:800;padding:10px 14px}
+.contraRow{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:13px;color:var(--muted)}
+.contraRow select{flex:1;width:auto;padding:8px 10px;font-size:14px}
+.contraRow button{flex:0 0 auto;padding:8px 12px;font-size:13px}
 .scoreCard{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;background:#062e1f;border:2px solid var(--gold);border-radius:14px;padding:14px 10px;margin-bottom:12px}
 .scoreCard .scoreTeam{flex:1;min-width:0}
 .scoreCard .scoreTeam b{display:block;font-size:15px;color:var(--gold2);margin-bottom:2px}
@@ -44,8 +81,27 @@ button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--go
 .team{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
 .team.next{border-style:dashed;opacity:.92} .team h3{margin:0 0 6px;color:var(--gold2)} .score{font-size:42px;font-weight:900;color:var(--gold2);text-align:center}
 .scoreRow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#062e1f;border-top:2px solid var(--gold);display:flex;padding:8px;gap:8px;z-index:20}
-.tabs button{flex:1;background:#0a4530;color:var(--text)} .tabs button.active{background:var(--gold);color:#231a00}
+.bottomWrap{position:fixed;left:0;right:0;bottom:0;z-index:20}
+.drawBar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#062e1f;border-top:2px solid var(--gold);padding:10px 14px}
+.drawBar .db-info{min-width:0}
+.drawBar .db-info b{display:block;font-size:16px}
+.drawBar .db-info span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drawBar button{flex:0 0 auto;padding:12px 18px;font-size:16px;border-radius:999px}
+.tabs{background:#062e1f;border-top:2px solid var(--gold);display:flex;padding:8px;gap:8px}
+.tabs button{flex:1;background:#0a4530;color:var(--text);position:relative} .tabs button.active{background:var(--gold);color:#231a00}
+.tabBadge{position:absolute;top:-7px;right:-4px;min-width:22px;height:22px;border-radius:999px;background:var(--gold);color:#231a00;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #062e1f}
+/* --- linguagem visual única (cartões verde-escuro + dourado) --- */
+.card h2{letter-spacing:.5px}
+.card h2 .muted{letter-spacing:0}
+.player{background:#062e1f;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.player:last-child{margin-bottom:0}
+.sizebtn{border-radius:999px}
+button{border-radius:999px}
+button.small{border-radius:999px}
+input,select,textarea{border-radius:12px}
+#tab-placar .player b:last-child{color:var(--gold2);font-size:18px}
+#tab-pagamentos .tot div b{font-size:20px}
+.goalsCard{background:linear-gradient(180deg,#0a4530,#062e1f);border:2px solid var(--gold)}
 .hidden{display:none!important} .tot{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} .tot div{background:#062e1f;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0} .tot b{color:var(--gold2);font-size:18px;overflow-wrap:anywhere}
 @media(min-width:700px){.tot{grid-template-columns:repeat(4,1fr)}}
 pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font-size:13px}
@@ -106,7 +162,8 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
   </div>
 </section>
 </main>
-<nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos</button></nav>
+<div class="bottomWrap"><div class="drawBar"><div class="db-info"><b id="drawBarCount">0 confirmados</b><span id="drawBarSizes"></span></div><button id="drawAgainBtn">Sortear de novo</button></div>
+<nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos <span class="tabBadge" id="payBadge" style="display:none">0</span></button></nav></div>
 <script src="app.js"></script>
 </body>
 </html>
