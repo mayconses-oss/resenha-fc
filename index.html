@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Resenha FC — Sorteio, Placar e Pagamentos</title>
+<link rel="icon" href="assets/escudo-resenha-fc.jpg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root{--green:#062e1f;--green2:#0a4530;--green3:#0f5c40;--gold:#d4a017;--gold2:#f2c14e;--bg:#041f15;--card:#0a4530;--text:#f5f1e6;--muted:#b8d4c2;--red:#ff6b5e;--line:rgba(212,160,23,.35)}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(800px 400px at 50% -10%,#14532d55,transparent),var(--bg);color:var(--text);min-height:100vh}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#062e1f,#041f15);border-bottom:2px solid var(--gold);padding:12px 14px;display:flex;gap:12px;align-items:center}
+header img{width:64px;height:64px;object-fit:cover;border-radius:14px;border:2px solid var(--gold)}
+header h1{margin:0;color:var(--gold2);font-size:26px;letter-spacing:.5px;line-height:1} header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:920px;margin:0 auto;padding:14px 14px 110px}
+.notice{background:#3a2f00;border:1px solid var(--gold);color:#ffe9a8;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.notice.ok{background:#0f3d24;border-color:#2e7d4f;color:#c8f0d4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:18px;color:var(--gold2)} .muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center} input,select,textarea{width:100%;background:#062e1f;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:16px}
+input[type=number]{width:90px} button{border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--gold);color:#231a00}
+button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)} button.danger{background:transparent;color:var(--red);border:1px solid var(--red)} button.small{padding:7px 10px;font-size:13px;border-radius:9px} button:disabled{opacity:.45;cursor:not-allowed}
+.sizebtn{width:44px;height:44px;border-radius:12px;background:#062e1f;color:var(--text);border:1px solid var(--line);font-size:17px}
+.sizebtn.active{background:var(--gold);color:#231a00}
+.player{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.player:last-child{border-bottom:0} .badge{background:var(--gold);color:#231a00;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+.stars{color:var(--gold2);letter-spacing:2px} .tag{font-size:12px;color:var(--muted)}
+.team{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
+.team.next{border-style:dashed;opacity:.92} .team h3{margin:0 0 6px;color:var(--gold2)} .score{font-size:42px;font-weight:900;color:var(--gold2);text-align:center}
+.scoreRow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#062e1f;border-top:2px solid var(--gold);display:flex;padding:8px;gap:8px;z-index:20}
+.tabs button{flex:1;background:#0a4530;color:var(--text)} .tabs button.active{background:var(--gold);color:#231a00}
+.hidden{display:none!important} .tot{display:flex;gap:8px;flex-wrap:wrap} .tot div{flex:1;min-width:110px;background:#062e1f;border:1px solid var(--line);border-radius:12px;padding:10px} .tot b{color:var(--gold2);font-size:18px}
+pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font-size:13px}
+.kpi{font-size:28px;font-weight:900;color:var(--gold2)}
+@media(max-width:560px){header h1{font-size:22px} .score{font-size:34px}}
+</style>
+</head>
+<body>
+<header><img src="assets/escudo-resenha-fc.jpg" alt="Escudo Resenha FC"><div><h1>RESENHA FC</h1><p>Paraíso do Tocantins - TO</p></div></header>
+<main>
+<div id="modeNotice" class="notice">Modo local — dados só neste aparelho. Configure o Supabase (ver README) para o modo compartilhado entre os ADMs.</div>
+
+<!-- SORTEIO -->
+<section id="tab-sorteio">
+  <div class="card"><h2>Jogadores por time</h2><div class="row" id="sizeRow"></div>
+  <p class="muted" id="preview"></p><p class="muted" id="admCount"></p></div>
+
+  <div class="card"><h2>Jogo em campo</h2><div id="matchArea"><p class="muted">Sorteie os times para começar.</p></div>
+  <div class="row" style="margin-top:10px"><button id="endMatchBtn" class="ghost">Encerrar jogo</button><button id="undoGoalBtn" class="ghost small">Desfazer gol</button></div>
+  <p class="muted" id="endPreview"></p></div>
+
+  <div class="card"><h2>Próximos</h2><div id="queueArea"><p class="muted">Nenhum time na fila.</p></div></div>
+
+  <div class="card"><h2>Plantel <span class="muted" id="plantelCount"></span></h2>
+    <div class="row"><input id="newName" placeholder="Nome do jogador" style="flex:2"><span>Habilidade</span><select id="newSkill" style="width:80px"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select><button id="addPlayerBtn">Adicionar</button></div>
+    <details style="margin-top:10px"><summary>Adicionar vários de uma vez (colar lista)</summary><textarea id="bulkNames" rows="4" placeholder="Um nome por linha"></textarea><button id="bulkBtn" style="margin-top:8px">Adicionar lista</button></details>
+    <div class="row" style="margin-top:10px"><button id="confirmAllBtn" class="ghost small">Confirmar todos</button><button id="unconfirmAllBtn" class="ghost small">Desmarcar todos</button><button id="drawBtn">Sortear times</button></div>
+    <p class="muted">Desmarcar todos também zera os pagamentos (pede confirmação).</p>
+    <div id="plantelList"></div>
+  </div>
+</section>
+
+<!-- PLACAR -->
+<section id="tab-placar" class="hidden">
+  <div class="card"><h2>Artilharia</h2><div class="row"><button data-range="today" class="ghost small rangeBtn">Hoje</button><button data-range="month" class="ghost small rangeBtn">Este mês</button><button data-range="all" class="ghost small rangeBtn">Geral</button><button id="waTopBtn" class="small">Enviar artilharia no WhatsApp</button></div><div id="topList"></div></div>
+  <div class="card"><h2>Últimos resultados</h2><div id="resultsList"></div></div>
+</section>
+
+<!-- PAGAMENTOS -->
+<section id="tab-pagamentos" class="hidden">
+  <div class="card"><h2>Caixa</h2><div class="tot"><div>Saldo<br><b id="balance">R$ 0,00</b></div><div>Entradas<br><b id="inTotal">R$ 0,00</b></div><div>Saídas<br><b id="outTotal">R$ 0,00</b></div><div>Pix / Dinheiro / Cartão<br><b id="byMethod" style="font-size:14px">—</b></div></div>
+  <p class="muted" id="cashNote"></p><div class="row"><button id="waCashBtn" class="small">Resumo no WhatsApp</button><button id="csvBtn" class="ghost small">Exportar CSV</button></div></div>
+
+  <div class="card"><h2>Quem pagou</h2><div class="row"><span>Valor por jogador R$</span><input type="number" id="payValue" value="20" min="0" step="1"><button id="markAllPaidBtn" class="small">Marcar todos como pagos</button></div><div id="payList"></div><p class="muted" id="payTotals"></p><div class="row"><button id="waPayBtn">Enviar relatório no WhatsApp</button><button id="copyPayBtn" class="ghost">Copiar relatório</button></div></div>
+
+  <div class="card"><h2>Caixa e histórico</h2>
+    <div class="row"><select id="txType" style="flex:1"><option value="saida">Saída (despesa)</option><option value="entrada">Entrada</option></select><input id="txDesc" placeholder="O quê? Ex: aluguel do campo" style="flex:2"><input type="number" id="txValue" placeholder="Valor R$" style="flex:1"><input type="date" id="txDate" style="flex:1"><select id="txMethod" style="flex:1"><option>Pix</option><option>Dinheiro</option><option>Cartão</option></select><button id="addTxBtn">Lançar</button></div>
+    <div class="row" style="margin-top:10px"><select id="filterPeriod"><option value="month">Este mês</option><option value="last">Mês passado</option><option value="30">Últimos 30 dias</option><option value="all">Tudo</option></select><select id="filterKind"><option value="all">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option></select><input id="filterSearch" placeholder="Buscar..."></div>
+    <div id="txList"></div>
+  </div>
+</section>
+</main>
+<nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos</button></nav>
+<script src="app.js"></script>
+</body>
+</html>
