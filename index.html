@@ -23,18 +23,42 @@ input[type=number]{width:90px} button{border:0;border-radius:12px;padding:11px 1
 button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)} button.danger{background:transparent;color:var(--red);border:1px solid var(--red)} button.small{padding:7px 10px;font-size:13px;border-radius:9px} button:disabled{opacity:.45;cursor:not-allowed}
 .sizebtn{width:44px;height:44px;border-radius:12px;background:#062e1f;color:var(--text);border:1px solid var(--line);font-size:17px}
 .sizebtn.active{background:var(--gold);color:#231a00}
-.player{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
-.player:last-child{border-bottom:0} .badge{background:var(--gold);color:#231a00;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+.player{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.player:last-child{border-bottom:0} .badge{display:inline-block;background:var(--gold);color:#231a00;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.player .row{justify-content:flex-end}
+.player .row button{min-height:40px}
+.matchPlayer{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.matchPlayer:last-child{border-bottom:0}
+.mp-name{font-weight:700;font-size:16px;line-height:1.3}
+.mp-btns{display:flex;gap:8px;flex-wrap:wrap}
+.mp-btns button{flex:1;min-height:44px;padding:10px 12px;font-size:14px}
+.scoreCard{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;background:#062e1f;border:2px solid var(--gold);border-radius:14px;padding:14px 10px;margin-bottom:12px}
+.scoreCard .scoreTeam{flex:1;min-width:0}
+.scoreCard .scoreTeam b{display:block;font-size:15px;color:var(--gold2);margin-bottom:2px}
+.scoreCard .scoreX{font-size:28px;font-weight:900;color:var(--gold2);flex:0 0 auto}
+.teamCard{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
+.teamCard h3{margin:0 0 4px;color:var(--gold2)}
+.queuePlayer{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+.queuePlayer:last-child{border-bottom:0}
 .stars{color:var(--gold2);letter-spacing:2px} .tag{font-size:12px;color:var(--muted)}
 .team{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
 .team.next{border-style:dashed;opacity:.92} .team h3{margin:0 0 6px;color:var(--gold2)} .score{font-size:42px;font-weight:900;color:var(--gold2);text-align:center}
 .scoreRow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#062e1f;border-top:2px solid var(--gold);display:flex;padding:8px;gap:8px;z-index:20}
 .tabs button{flex:1;background:#0a4530;color:var(--text)} .tabs button.active{background:var(--gold);color:#231a00}
-.hidden{display:none!important} .tot{display:flex;gap:8px;flex-wrap:wrap} .tot div{flex:1;min-width:110px;background:#062e1f;border:1px solid var(--line);border-radius:12px;padding:10px} .tot b{color:var(--gold2);font-size:18px}
+.hidden{display:none!important} .tot{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} .tot div{background:#062e1f;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0} .tot b{color:var(--gold2);font-size:18px;overflow-wrap:anywhere}
+@media(min-width:700px){.tot{grid-template-columns:repeat(4,1fr)}}
 pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font-size:13px}
 .kpi{font-size:28px;font-weight:900;color:var(--gold2)}
-@media(max-width:560px){header h1{font-size:22px} .score{font-size:34px}}
+@media(max-width:560px){header h1{font-size:22px} .score{font-size:34px}
+.player{flex-direction:column;align-items:stretch}
+.player .row{justify-content:stretch}
+.player .row button{flex:1 1 45%}
+.scoreCard{padding:12px 8px}
+.mp-btns button{flex:1 1 45%}
+.tabs button{font-size:14px;padding:11px 6px}
+#tab-placar .row button{flex:0 1 auto}
+}
 </style>
 </head>
 <body>
