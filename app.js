@@ -1,10 +1,11 @@
 // Resenha FC — standalone (Supabase quando configurado, localStorage como fallback)
 const BRL=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const todayStr=()=>new Date().toISOString().slice(0,10);
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const ymStr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let state={teamSize:5,players:[],queue:[],current:null,score:{a:0,b:0},goals:[],matches:[],transactions:[],payValue:20,pendingEnd:false,confirmEnd:false,extraGoals:[],reportTitle:'RESENHA FC — Pagamentos'};
-let sb=null, shared=false;
+let sb=null, shared=false, synced=false; // synced=true só depois de ler o Supabase: antes disso, salvar não pode sobrescrever os dados compartilhados com um estado local desatualizado
 // estado só de tela (não salvo): rascunho do novo jogador e confirmações em dois passos
 let pendingSkill=5, pendingAdm=false, confirmUnconfirm=false, confirmZeroTop=false, confirmZeroPay=false;
 let confirmDelMatch=new Set(), confirmDelTx=new Set(), confirmDelPlayer=new Set();
@@ -12,8 +13,9 @@ let txTypeSel='saida', txCatSel='campo', periodSel='month', kindSel='all';
 function cfg(){try{return window.RESENHA_CONFIG||{}}catch(e){return{}}}
 function initSupabase(){const c=cfg(); if(c.SUPABASE_URL&&c.SUPABASE_ANON_KEY&&!String(c.SUPABASE_URL).includes('SEU_')&&window.supabase){try{sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);shared=true;}catch(e){sb=null;}} const n=document.getElementById('modeNotice'); if(shared){n.className='notice ok';n.textContent='Modo compartilhado ativo — todos os ADMs no mesmo link veem os mesmos dados.';} }
 function saveLocal(){localStorage.setItem('resenha-fc-v1',JSON.stringify(state));}
-async function save(){ saveLocal(); if(!shared||!sb) return; try{ await sb.from('app_state').upsert({id:1,data:state,updated_at:new Date().toISOString()}); }catch(e){console.warn('Supabase save',e);} }
-async function load(){ const raw=localStorage.getItem('resenha-fc-v1'); if(raw){try{state={...state,...JSON.parse(raw)};}catch(e){}} if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); if(shared&&sb){ try{ const {data}=await sb.from('app_state').select('data').eq('id',1).single(); if(data&&data.data){ state={...state,...data.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); } sb.channel('resenha').on('postgres_changes',{event:'*',schema:'public',table:'app_state'},p=>{ if(p.new&&p.new.data){state={...state,...p.new.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; normalizeQueue(); saveLocal(); render();}}).subscribe(); }catch(e){console.warn('Supabase load',e);} } }
+async function save(){ saveLocal(); if(!shared||!sb||!synced) return; try{ await sb.from('app_state').upsert({id:1,data:state,updated_at:new Date().toISOString()}); }catch(e){console.warn('Supabase save',e);} }
+async function load(){ const raw=localStorage.getItem('resenha-fc-v1'); if(raw){try{state={...state,...JSON.parse(raw)};}catch(e){}} if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); if(shared&&sb){ try{ const {data}=await sb.from('app_state').select('data').eq('id',1).single(); if(data&&data.data){ state={...state,...data.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); } synced=true; sb.channel('resenha').on('postgres_changes',{event:'*',schema:'public',table:'app_state'},p=>{ if(p.new&&p.new.data){state={...state,...p.new.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; normalizeQueue(); saveLocal(); render();}}).subscribe(); }catch(e){console.warn('Supabase load',e);} } }
+window.__reload=async()=>{ const b=$('reloadBtn'); if(b)b.textContent='Carregando...'; await load(); render(); if(b)b.textContent='Recarregar dados'; };
 // ---------- números persistentes de time ----------
 function normalizeQueue(){
   if(!Array.isArray(state.queue)) state.queue=[];
@@ -22,6 +24,8 @@ function normalizeQueue(){
     if(t&&Array.isArray(t.players)) return {num:t.num||i+1,players:t.players};
     return {num:i+1,players:[]};
   });
+  // guarda: o jogo em campo nunca pode apontar para times que não existem mais (estado parcial/desatualizado travava a tela e o sorteio)
+  if(state.current){ const [ai,bi]=state.current; if(!state.queue[ai]||!state.queue[bi]){ state.current=state.queue.length>=2?[0,1]:null; state.score={a:0,b:0}; state.goals=[]; } }
 }
 function nextTeamNum(){ return state.queue.reduce((m,t)=>Math.max(m,t.num||0),0)+1; }
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -62,6 +66,7 @@ function recordMatch(a,b,winNum){ const m={id:uid(),date:todayStr(),time:new Dat
 function recomputeScore(){
   if(!state.current){ state.score={a:0,b:0}; return; }
   const [ai,bi]=state.current; const A=state.queue[ai], B=state.queue[bi];
+  if(!A||!A.players||!B||!B.players){ state.score={a:0,b:0}; return; }
   let a=0,b=0;
   state.goals.forEach(g=>{
     if(g.anon){ if(g.side==='a')a++; else b++; return; }
@@ -201,7 +206,7 @@ function render(){
   renderTop(); renderPay(); renderTx();
 }
 function topCounts(range){
-  const now=new Date(), ym=now.toISOString().slice(0,7), td=todayStr();
+  const now=new Date(), ym=ymStr(now), td=todayStr();
   const counts={};
   const add=(name,date)=>{ if(range==='today'&&date!==td)return; if(range==='month'&&!date.startsWith(ym))return; counts[name]=(counts[name]||0)+1; };
   state.matches.forEach(m=>m.goals.filter(g=>!g.own).forEach(g=>add(g.name,m.date)));
@@ -226,7 +231,7 @@ function totals(){let inn=0,out=0;state.transactions.forEach(t=>{if(t.type==='en
 function monthTotals(ym){let inn=0,out=0;state.transactions.forEach(t=>{if(!t.date.startsWith(ym))return;if(t.type==='entrada')inn+=+t.value||0;else out+=+t.value||0;});return{inn,out,bal:inn-out};}
 function renderPay(){
   const t=totals(); $('balance').textContent=BRL(t.bal); $('inTotal').textContent=BRL(t.inn); $('outTotal').textContent=BRL(t.out);
-  const ym=new Date().toISOString().slice(0,7); const mt=monthTotals(ym); $('monthTotal').textContent=BRL(mt.bal);
+  const ym=ymStr(); const mt=monthTotals(ym); $('monthTotal').textContent=BRL(mt.bal);
   const conf=state.players.filter(p=>p.confirmed), paid=state.players.filter(p=>p.paid), unpaidConf=conf.filter(p=>!p.paid);
   const arrec=paid.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
   const falta=unpaidConf.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
@@ -253,7 +258,7 @@ function renderTx(){
   state.transactions.forEach(x=>{const m=x.method||'Não informar'; if(!(m in net))net[m]=0; net[m]+= (x.type==='entrada'?1:-1)*(+x.value||0);});
   $('whereMoney').innerHTML=Object.entries(net).filter(([,v])=>v!==0).map(([k,v])=>`<div class="methodCard"><span>${k}</span><b>${BRL(v)}</b></div>`).join('')||'<p class="muted">Sem lançamentos.</p>';
   const per=periodSel, kind=kindSel, q=norm($('filterSearch').value||'');
-  const now=new Date(), ym=now.toISOString().slice(0,7), last=new Date(now.getFullYear(),now.getMonth()-1,1).toISOString().slice(0,7);
+  const now=new Date(), ym=ymStr(now), last=ymStr(new Date(now.getFullYear(),now.getMonth()-1,1));
   let list=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));
   list=list.filter(t=>{ if(kind!=='all'&&t.type!==kind)return false; if(per==='month'&&!t.date.startsWith(ym))return false; if(per==='last'&&!t.date.startsWith(last))return false; if(per==='30'&&new Date(t.date)<new Date(Date.now()-30*864e5))return false; if(q&&!norm(t.desc).includes(q)&&!norm(t.method||'').includes(q)&&!norm(t.cat||'').includes(q))return false; return true;});
   const inn=list.filter(x=>x.type==='entrada').reduce((s,x)=>s+ +x.value,0), out=list.filter(x=>x.type==='saida').reduce((s,x)=>s+ +x.value,0);
@@ -325,6 +330,7 @@ function switchTab(tab){
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
   ['sorteio','placar','pagamentos'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==tab));
   $('mainEl').classList.toggle('pad-sm',tab!=='sorteio');
+  $('drawBar').style.display=tab==='sorteio'?'':'none';
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.querySelectorAll('.rangeBtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.rangeBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderTop();});

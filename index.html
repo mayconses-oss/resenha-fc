@@ -206,6 +206,7 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
 <header><img src="escudo-resenha-fc.jpg" alt="Escudo Resenha FC"><div><h1>RESENHA FC</h1><p>Paraíso do Tocantins - TO</p></div></header>
 <main id="mainEl">
 <div id="modeNotice" class="notice">Modo local — dados só neste aparelho. Configure o Supabase (ver README) para o modo compartilhado entre os ADMs.</div>
+<div style="text-align:right;margin:6px 0 0"><button id="reloadBtn" class="ghost small" onclick="window.__reload()">Recarregar dados</button></div>
 
 <!-- SORTEIO — ordem da versão original -->
 <section id="tab-sorteio">
@@ -294,7 +295,7 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
   </div>
 </section>
 </main>
-<div class="bottomWrap"><div class="bottomInner"><div class="drawBar"><div class="db-info"><b id="drawBarCount">0 confirmados</b><span id="drawBarSizes"></span></div><button id="drawAgainBtn">Sortear de novo</button></div>
+<div class="bottomWrap"><div class="bottomInner"><div class="drawBar" id="drawBar"><div class="db-info"><b id="drawBarCount">0 confirmados</b><span id="drawBarSizes"></span></div><button id="drawAgainBtn">Sortear de novo</button></div>
 <nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos <span class="tabBadge" id="payBadge" style="display:none">0</span></button></nav></div></div>
 <script src="app.js"></script>
 </body>
