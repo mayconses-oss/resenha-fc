@@ -5,152 +5,230 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Resenha FC — Sorteio, Placar e Pagamentos</title>
 <link rel="icon" href="escudo-resenha-fc.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-:root{--green:#062e1f;--green2:#0a4530;--green3:#0f5c40;--gold:#d4a017;--gold2:#f2c14e;--bg:#041f15;--card:#0a4530;--text:#f5f1e6;--muted:#b8d4c2;--red:#ff6b5e;--line:rgba(212,160,23,.35)}
-*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(800px 400px at 50% -10%,#14532d55,transparent),var(--bg);color:var(--text);min-height:100vh}
-header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#062e1f,#041f15);border-bottom:2px solid var(--gold);padding:12px 14px;display:flex;gap:12px;align-items:center}
-header img{width:64px;height:64px;object-fit:cover;border-radius:14px;border:2px solid var(--gold)}
-header h1{margin:0;color:var(--gold2);font-size:26px;letter-spacing:.5px;line-height:1} header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-main{max-width:920px;margin:0 auto;padding:14px 14px 200px}
+:root{--bg:#041f13;--field:#052e1b;--field2:#07402a;--card:#0a3822;--card2:#0e472b;--text:#f7f2dc;--dim:#aec9ae;--line:#1f5c39;--gold:#d9a92c;--gold2:#f0c94e;--gold3:#f6dd8a;--yellow:#e8c547;--red:#dc2626;--green:#34d399}
+*{box-sizing:border-box} body{margin:0;font-family:'Archivo',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(800px 400px at 50% -10%,rgba(217,169,44,.18),transparent),var(--bg);color:var(--text);min-height:100vh}
+header{max-width:768px;margin:12px auto 0;padding:14px;display:flex;gap:14px;align-items:center;background:var(--field);border:1px solid rgba(217,169,44,.6);border-radius:16px}
+header img{width:80px;height:80px;object-fit:cover;border-radius:16px;border:2px solid var(--gold)}
+header h1{margin:0;font-size:32px;font-weight:900;letter-spacing:.5px;line-height:1;background:linear-gradient(180deg,var(--gold3),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:6px 0 0;color:var(--gold3);font-size:14px;font-weight:700}
+main{max-width:768px;margin:0 auto;padding:14px 16px 176px}
+main.pad-sm{padding-bottom:112px}
 .notice{background:#3a2f00;border:1px solid var(--gold);color:#ffe9a8;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px}
 .notice.ok{background:#0f3d24;border-color:#2e7d4f;color:#c8f0d4}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
-.card h2{margin:0 0 10px;font-size:18px;color:var(--gold2)} .muted{color:var(--muted);font-size:13px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center} input,select,textarea{width:100%;background:#062e1f;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:16px}
-input[type=number]{width:90px} button{border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--gold);color:#231a00}
-button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)} button.danger{background:transparent;color:var(--red);border:1px solid var(--red)} button.small{padding:7px 10px;font-size:13px;border-radius:9px} button:disabled{opacity:.45;cursor:not-allowed}
-.sizebtn{width:44px;height:44px;border-radius:12px;background:#062e1f;color:var(--text);border:1px solid var(--line);font-size:17px}
-.sizebtn.active{background:var(--gold);color:#231a00}
-.player{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
-.player:last-child{border-bottom:0} .badge{display:inline-block;background:var(--gold);color:#231a00;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}
-.player .row{justify-content:flex-end}
-.player .row button{min-height:40px}
-.matchPlayer{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.matchPlayer:last-child{border-bottom:0}
-.mp-name{font-weight:700;font-size:16px;line-height:1.3}
-.mp-btns{display:flex;gap:8px;flex-wrap:wrap}
-.mp-btns button{flex:1;min-height:44px;padding:10px 12px;font-size:14px}
-/* --- Jogo em campo (layout da versão original) --- */
-.matchTop{background:linear-gradient(180deg,#0a4530,#062e1f);border:2px solid var(--gold);border-radius:18px;padding:18px 14px 16px;margin-bottom:14px;text-align:center}
-.matchTop .jogoLabel{font-size:13px;font-weight:800;letter-spacing:3px;color:var(--muted);margin-bottom:10px}
-.scoreBig{display:flex;align-items:flex-start;justify-content:center;gap:14px}
-.scoreBig .sb-team{flex:1;min-width:0}
-.scoreBig .sb-team b{display:block;font-size:clamp(22px,7vw,32px);font-weight:900;line-height:1.1}
-.scoreBig .sb-team.t1 b{color:#2fd6a3}
-.scoreBig .sb-team.t2 b{color:var(--gold2)}
-.scoreBig .sb-team .wins{display:block;margin-top:4px;font-size:14px;color:var(--muted);font-weight:600}
-.scoreBig .sb-mid{flex:0 0 auto;display:flex;align-items:baseline;gap:6px;font-weight:900;color:#fff;line-height:1}
-.scoreBig .sb-mid .sb-num{font-size:clamp(44px,14vw,64px)}
-.scoreBig .sb-mid .sb-x{font-size:28px;color:var(--gold2)}
-.nextLine{margin:14px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:18px;font-weight:900;letter-spacing:.5px;color:var(--text);text-transform:uppercase}
+.card h2 .muted{letter-spacing:0;text-transform:none}
+.muted{color:var(--dim);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit}
+input[type=number]{width:90px}
+button{border:0;border-radius:999px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--gold);color:#231a00;font-family:inherit}
+button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
+button.danger{background:transparent;color:#ff6b5e;border:1px solid #ff6b5e}
+button.small{padding:7px 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;background:var(--yellow);color:#231a00;font-size:10px;font-weight:900;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.stars{color:var(--gold2);letter-spacing:2px;font-size:14px}
+.stars .off{color:rgba(174,201,174,.4)}
+/* --- Jogo em campo (original) --- */
+.matchTop{background:repeating-linear-gradient(90deg,#052e1b 0 56px,#07402a 56px 112px);border:1px solid rgba(217,169,44,.5);border-radius:16px;padding:16px 14px 20px;margin-bottom:14px;text-align:center}
+.jogoLabel{font-size:12px;font-weight:800;letter-spacing:3px;color:var(--dim);margin-bottom:10px;text-transform:uppercase}
+.scoreBig{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px}
+.sb-team b{display:block;font-size:clamp(22px,7vw,30px);font-weight:900;line-height:1.1}
+.sb-team .wins{display:block;margin-top:4px;font-size:14px;color:var(--dim);font-weight:600}
+.sb-mid{display:flex;align-items:baseline;gap:6px;font-weight:900;color:#fff;line-height:1}
+.sb-num{font-size:48px}
+.sb-x{font-size:30px;color:var(--dim)}
+.nextLine{margin:14px 0 0;font-size:15px;line-height:1.5;color:var(--dim)}
 .nextLine b{color:var(--text)}
+.anonLine{margin:8px 0 0;font-size:14px;color:var(--dim)}
+.endMatchBtn{width:100%;margin-top:16px;min-height:56px;border-radius:16px;font-size:17px;font-weight:900;padding:14px 10px;color:#04231a}
 .drawBox{margin-top:14px}
-.drawBox p{margin:0 0 12px;font-size:17px;font-weight:800;color:var(--text)}
+.drawBox p{margin:0 0 12px;font-size:17px;font-weight:800}
 .keepBtns{display:flex;gap:12px}
 .keepBtns button{flex:1;min-height:56px;border-radius:16px;font-size:17px;font-weight:900;padding:12px 8px}
-.keepBtns .keep1{background:#2fd6a3;color:#04231a}
-.keepBtns .keep2{background:var(--gold);color:#231a00}
-.drawBox .cancelDraw{display:inline-block;margin-top:10px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;padding:6px}
-.goalsTitle{font-size:18px;font-weight:900;letter-spacing:1px;color:var(--text);margin:0 0 12px}
-.goalTeamHead{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}
-.goalTeamHead:first-of-type{margin-top:0}
-.goalTeamHead b{font-size:18px}
-.goalTeamHead.t1 b{color:#2fd6a3}
-.goalTeamHead.t2 b{color:var(--gold2)}
-.goalTeamHead span{font-size:16px;font-weight:800;color:var(--text)}
-.goalRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.goalRow:last-of-type{border-bottom:0}
-.goalRow .goalName{font-size:16px;font-weight:600}
-.goalBtn{flex:0 0 auto;min-width:96px;min-height:46px;border-radius:999px;background:#2fd6a3;color:#04231a;font-size:16px;font-weight:900;padding:10px 20px}
-.goalBtns{flex:0 0 auto;display:flex;gap:8px;align-items:center}
-.contraBtn{flex:0 0 auto;min-height:46px;border-radius:999px;background:transparent;border:2px solid var(--gold);color:var(--gold2);font-size:14px;font-weight:800;padding:10px 14px}
-.contraRow{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:13px;color:var(--muted)}
-.contraRow select{flex:1;width:auto;padding:8px 10px;font-size:14px}
-.contraRow button{flex:0 0 auto;padding:8px 12px;font-size:13px}
-.teamCardOrig{border-top:6px solid var(--tc,#34d399);border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:#062e1f}
+.drawBox .cancelDraw{display:inline-block;margin-top:10px;background:none;border:0;color:var(--dim);font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.confirmBox{margin-top:14px;background:rgba(0,0,0,.3);border-radius:12px;padding:12px}
+.confirmBox .row{justify-content:center}
+/* --- Quem fez gol? (original) --- */
+.goalsCard{background:var(--card);border:1px solid var(--line)}
+.goalsHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.goalsTitle{font-size:16px;font-weight:900;letter-spacing:1px;margin:0}
+.undoPill{background:rgba(255,255,255,.12);color:var(--dim);border:0;font-size:12px;font-weight:700;padding:8px 12px}
+.goalGrid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:560px){.goalGrid{grid-template-columns:1fr 1fr}}
+.goalTeamHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.goalTeamHead b{font-size:18px;font-weight:900}
+.goalTeamHead span{font-size:16px;font-weight:800}
+.goalRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.goalName{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goalName .scored{color:var(--dim);font-size:13px}
+.goalBtns{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+.goalBtn{flex:0 0 auto;min-width:72px;min-height:44px;border-radius:999px;font-size:15px;font-weight:900;padding:9px 16px;color:#04231a}
+.minusBtn{width:40px;height:40px;min-height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:var(--text);font-size:18px;font-weight:900;padding:0;flex:0 0 auto}
+.contraBtn{flex:0 0 auto;min-height:44px;border-radius:999px;background:transparent;border:2px solid var(--gold);color:var(--gold2);font-size:13px;font-weight:800;padding:9px 12px}
+.anonRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px}
+.anonRow span{font-size:14px;color:var(--dim)}
+.anonBtn{background:rgba(255,255,255,.12);color:var(--dim);min-height:44px;border-radius:999px;font-size:14px;font-weight:800;padding:9px 16px}
+/* --- Cartões de time (original) --- */
+.teamGrid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:560px){.teamGrid{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.teamGrid{grid-template-columns:1fr 1fr 1fr}}
+.teamCardOrig{border-top:6px solid var(--tc,#34d399);border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card)}
 .tcHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tcHead b{font-size:20px;color:var(--text)}
-.tcBadge{background:#0a4530;border:1px solid var(--line);color:var(--gold2);font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
-.tcSum{margin:6px 0 8px;font-size:14px;color:var(--muted)}
+.tcHead b{font-size:20px;font-weight:900}
+.tcBadge{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tcBadge.campo{background:rgba(217,169,44,.2);color:var(--gold2)}
+.tcBadge.proximo{background:rgba(232,197,71,.25);color:var(--yellow)}
+.tcBadge.esp{background:rgba(255,255,255,.12);color:var(--dim)}
+.tcSum{margin:6px 0 8px;font-size:13px;color:var(--dim)}
 .tcPlayer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px;font-weight:600}
 .tcPlayer:last-child{border-bottom:0}
+/* --- Botões de sorteio --- */
 .outlineGold{background:transparent;border:2px solid var(--gold);color:var(--gold2);min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
 .btnGray{background:#5b6b62;color:#fff;min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
-.confirmRed{background:#dc2626!important;color:#fff!important;min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
-.scoreCard{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;background:#062e1f;border:2px solid var(--gold);border-radius:14px;padding:14px 10px;margin-bottom:12px}
-.scoreCard .scoreTeam{flex:1;min-width:0}
-.scoreCard .scoreTeam b{display:block;font-size:15px;color:var(--gold2);margin-bottom:2px}
-.scoreCard .scoreX{font-size:28px;font-weight:900;color:var(--gold2);flex:0 0 auto}
-.teamCard{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
-.teamCard h3{margin:0 0 4px;color:var(--gold2)}
-.queuePlayer{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
-.queuePlayer:last-child{border-bottom:0}
-.stars{color:var(--gold2);letter-spacing:2px} .tag{font-size:12px;color:var(--muted)}
-.team{border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;background:#062e1f}
-.team.next{border-style:dashed;opacity:.92} .team h3{margin:0 0 6px;color:var(--gold2)} .score{font-size:42px;font-weight:900;color:var(--gold2);text-align:center}
-.scoreRow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center}
+.confirmRed{background:var(--red)!important;color:#fff!important;min-height:52px;font-size:16px;font-weight:800;padding:12px 20px}
+.warn{font-size:13px;color:var(--dim);margin:8px 0 0}
+/* --- Jogadores por time --- */
+.sizeGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.sizebtn{width:100%;height:44px;border-radius:12px;background:var(--field);color:var(--text);border:1px solid var(--line);font-size:17px;padding:0}
+.sizebtn.active{background:var(--gold);color:#231a00}
+/* --- Plantel (original) --- */
+.newPlayerForm{display:flex;flex-direction:column;gap:10px}
+.newPlayerRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.newPlayerRow input{flex:1;min-width:140px}
+.starPick{display:flex;gap:2px}
+.starPick button{background:none;border:0;color:var(--gold2);font-size:26px;padding:2px 3px;min-height:40px}
+.starPick button.off{color:rgba(174,201,174,.4)}
+.admToggle{background:transparent;border:1px solid var(--gold);color:var(--gold2);min-height:44px}
+.admToggle.on{background:var(--gold);color:#231a00}
+.playerCard{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.playerTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pillConf{font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px;border:0;cursor:pointer}
+.pillConf.on{background:var(--gold);color:#231a00}
+.pillConf.off{background:rgba(255,255,255,.12);color:var(--dim)}
+.playerTop b{font-size:16px}
+.playerStars{display:flex;align-items:center;gap:6px;margin-top:8px}
+.playerStars .starPick button{font-size:20px}
+.playerStars span{font-size:13px;color:var(--dim)}
+.payPill{margin-left:auto;font-size:12px;font-weight:800;border-radius:999px;padding:6px 10px;border:0;cursor:pointer}
+.payPill.paid{background:var(--gold);color:#231a00}
+.payPill.unpaid{background:rgba(232,197,71,.2);color:var(--yellow)}
+.playerActions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.playerActions button{min-height:40px}
+.delConfirm{background:var(--red)!important;color:#fff!important}
+/* --- Placar --- */
+.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.statCard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.statCard b{display:block;font-size:22px;font-weight:900;color:var(--gold2)}
+.statCard span{font-size:12px;color:var(--dim)}
+.seg{display:flex;gap:6px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px}
+.seg button{background:transparent;color:var(--dim);padding:8px 14px;font-size:13px}
+.seg button.active{background:var(--gold);color:#231a00}
+.topRow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.topRow:last-child{border-bottom:0}
+.topRow .pos{width:34px;font-size:18px;text-align:center;flex:0 0 auto}
+.topRow .nm{flex:1;min-width:0}
+.topRow .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden}
+.topRow .bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.topRow .cnt{font-weight:900;color:var(--gold2);font-size:18px}
+.waGreen{background:#25d366!important;color:#04231a!important}
+/* --- Pagamentos --- */
+.cashStriped{background:repeating-linear-gradient(90deg,#052e1b 0 56px,#07402a 56px 112px);border:1px solid rgba(217,169,44,.5)}
+.cashBig{font-size:36px;font-weight:900;margin:4px 0 10px}
+.miniGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.miniBox{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px}
+.miniBox span{font-size:12px;color:var(--dim)}
+.miniBox b{display:block;font-size:16px;margin-top:2px}
+.miniBox b.pos{color:var(--green)} .miniBox b.neg{color:#ff6b5e}
+.innerTabs{display:flex;gap:8px;margin-bottom:12px}
+.innerTabs button{flex:1;background:rgba(255,255,255,.08);color:var(--dim)}
+.innerTabs button.active{background:var(--gold);color:#231a00}
+.payStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.payStats .miniBox{text-align:center}
+.progress{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--gold)}
+.methodGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.methodCard{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.methodCard span{font-size:12px;color:var(--dim)}
+.methodCard b{display:block;font-size:16px;color:var(--gold2);margin-top:2px}
+.payListTitle{font-weight:900;margin:12px 0 6px}
+.payLine{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+.payLine:last-child{border-bottom:0}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:4px 9px;background:rgba(255,255,255,.1);color:var(--text);border:0}
+.chip.on{background:var(--gold);color:#231a00}
+.typeToggle{display:flex;gap:8px}
+.typeToggle button{flex:1;min-height:48px}
+.typeToggle .tOut{background:var(--red);color:#fff}
+.typeToggle .tIn{background:var(--gold);color:#231a00}
+.typeToggle button.off{opacity:.45}
+.catChips{display:flex;gap:6px;flex-wrap:wrap}
+.catChips .chip{padding:8px 12px;font-size:13px}
+.txDay{color:var(--gold2);margin:14px 0 4px;font-size:15px;font-weight:900}
+.txRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.catBarRow{margin:8px 0}
+.catBarRow .lbl{display:flex;justify-content:space-between;font-size:14px}
+.catBarRow .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden}
+.catBarRow .bar i{display:block;height:100%;background:#ff6b5e}
+pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font-size:13px;font-family:inherit}
+.hidden{display:none!important}
+.tot{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tot div{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.tot b{color:var(--gold2);font-size:18px;overflow-wrap:anywhere}
+@media(min-width:700px){.tot{grid-template-columns:repeat(4,1fr)}}
+/* --- Barra inferior (original) --- */
 .bottomWrap{position:fixed;left:0;right:0;bottom:0;z-index:20}
-.drawBar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#062e1f;border-top:2px solid var(--gold);padding:10px 14px}
+.bottomInner{max-width:768px;margin:0 auto;background:rgba(5,46,27,.95);backdrop-filter:blur(8px);border-top:1px solid rgba(217,169,44,.4)}
+.drawBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}
 .drawBar .db-info{min-width:0}
 .drawBar .db-info b{display:block;font-size:16px}
-.drawBar .db-info span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drawBar .db-info span{display:block;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .drawBar button{flex:0 0 auto;padding:12px 18px;font-size:16px;border-radius:999px}
-.tabs{background:#062e1f;border-top:2px solid var(--gold);display:flex;padding:8px;gap:8px}
-.tabs button{flex:1;background:#0a4530;color:var(--text);position:relative} .tabs button.active{background:var(--gold);color:#231a00}
-.tabBadge{position:absolute;top:-7px;right:-4px;min-width:22px;height:22px;border-radius:999px;background:var(--gold);color:#231a00;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #062e1f}
-/* --- linguagem visual única (cartões verde-escuro + dourado) --- */
-.card h2{letter-spacing:.5px}
-.card h2 .muted{letter-spacing:0}
-.player{background:#062e1f;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
-.player:last-child{margin-bottom:0}
-.sizebtn{border-radius:999px}
-button{border-radius:999px}
-button.small{border-radius:999px}
-input,select,textarea{border-radius:12px}
-#tab-placar .player b:last-child{color:var(--gold2);font-size:18px}
-#tab-pagamentos .tot div b{font-size:20px}
-.goalsCard{background:linear-gradient(180deg,#0a4530,#062e1f);border:2px solid var(--gold)}
-.hidden{display:none!important} .tot{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} .tot div{background:#062e1f;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0} .tot b{color:var(--gold2);font-size:18px;overflow-wrap:anywhere}
-@media(min-width:700px){.tot{grid-template-columns:repeat(4,1fr)}}
-pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font-size:13px}
-.kpi{font-size:28px;font-weight:900;color:var(--gold2)}
-@media(max-width:560px){header h1{font-size:22px} .score{font-size:34px}
-.player{flex-direction:column;align-items:stretch}
-.player .row{justify-content:stretch}
-.player .row button{flex:1 1 45%}
-.scoreCard{padding:12px 8px}
-.mp-btns button{flex:1 1 45%}
-.tabs button{font-size:14px;padding:11px 6px}
-#tab-placar .row button{flex:0 1 auto}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:8px;gap:8px}
+.tabs button{flex:1;background:rgba(255,255,255,.08);color:var(--dim);position:relative;box-shadow:none}
+.tabs button.active{background:var(--gold);color:#231a00;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tabBadge{position:absolute;top:-7px;right:-4px;min-width:22px;height:22px;border-radius:999px;background:var(--yellow);color:#231a00;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #052e1b}
+@media(max-width:560px){
+  header{margin:8px 8px 0} header img{width:64px;height:64px} header h1{font-size:26px}
+  main{padding-left:12px;padding-right:12px}
+  .tabs button{font-size:14px;padding:11px 6px}
+  .statGrid{grid-template-columns:repeat(3,1fr)}
 }
+@media(min-width:560px){.goalGrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <header><img src="escudo-resenha-fc.jpg" alt="Escudo Resenha FC"><div><h1>RESENHA FC</h1><p>Paraíso do Tocantins - TO</p></div></header>
-<main>
+<main id="mainEl">
 <div id="modeNotice" class="notice">Modo local — dados só neste aparelho. Configure o Supabase (ver README) para o modo compartilhado entre os ADMs.</div>
 
-<!-- SORTEIO — ordem da versão original: Jogo em campo → Quem fez gol? → Times → Resultados de hoje → Sortear novamente / Limpar times → Jogadores por time → Plantel -->
+<!-- SORTEIO — ordem da versão original -->
 <section id="tab-sorteio">
-  <div class="card"><h2>Jogo em campo</h2><div id="matchArea"><p class="muted">Sorteie os times para começar.</p></div>
-  <div class="row" style="margin-top:10px"><button id="endMatchBtn" class="ghost">Encerrar jogo</button><button id="undoGoalBtn" class="ghost small">Desfazer gol</button></div>
-  <p class="muted" id="endPreview"></p></div>
+  <div id="matchArea"></div>
 
-  <div class="card"><h2>Times</h2><div id="queueArea"><p class="muted">Nenhum time na fila.</p></div></div>
+  <div class="card"><h2>Times</h2><div class="teamGrid" id="queueArea"><p class="muted">Nenhum time na fila.</p></div></div>
 
   <div class="card"><h2>Resultados de hoje</h2><div id="todayResults"><p class="muted">Nenhum jogo encerrado hoje ainda.</p></div></div>
 
-  <div class="row" style="margin-bottom:14px"><button id="redrawBtn" class="outlineGold">Sortear novamente</button><button id="clearTeamsBtn" class="btnGray">Limpar times</button><button id="cancelClearBtn" class="btnGray" style="display:none">Cancelar</button></div>
+  <div class="row" style="margin-bottom:6px"><button id="redrawBtn" class="outlineGold">Sortear novamente</button><button id="clearTeamsBtn" class="btnGray">Limpar times</button><button id="cancelClearBtn" class="btnGray" style="display:none">Cancelar</button></div>
+  <p class="warn" id="discardWarn" style="display:none"></p>
 
-  <div class="card"><h2>Jogadores por time</h2><div class="row" id="sizeRow"></div>
+  <div class="card" style="margin-top:14px"><h2>Jogadores por time</h2><p style="margin:0 0 10px;font-size:17px;font-weight:800" id="sizeLabel">5 contra 5</p><div class="sizeGrid" id="sizeRow"></div>
   <p class="muted" id="preview"></p><p class="muted" id="admCount"></p></div>
 
   <div class="card"><h2>Plantel <span class="muted" id="plantelCount"></span></h2>
-    <div class="row"><input id="newName" placeholder="Nome do jogador" style="flex:2"><span>Habilidade</span><select id="newSkill" style="width:80px"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select><button id="addPlayerBtn">Adicionar</button></div>
-    <details style="margin-top:10px"><summary>Adicionar vários de uma vez (colar lista)</summary><textarea id="bulkNames" rows="4" placeholder="Um nome por linha"></textarea><button id="bulkBtn" style="margin-top:8px">Adicionar lista</button></details>
-    <div class="row" style="margin-top:10px"><button id="confirmAllBtn" class="ghost small">Confirmar todos</button><button id="unconfirmAllBtn" class="ghost small">Desmarcar todos</button><button id="drawBtn">Sortear times</button></div>
+    <div class="newPlayerForm">
+      <div class="newPlayerRow"><input id="newName" placeholder="Nome do jogador" maxlength="40"></div>
+      <div class="newPlayerRow"><span style="font-size:14px;color:var(--dim)">Habilidade</span><span class="starPick" id="newSkillStars"></span><span id="newSkillLabel" style="font-size:13px;color:var(--dim)">5 de 5</span></div>
+      <div class="newPlayerRow"><button id="newAdmBtn" class="admToggle">É ADM?</button><button id="addPlayerBtn" style="flex:1">Adicionar</button></div>
+    </div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-size:14px;color:var(--gold2)">Colar lista de nomes</summary><textarea id="bulkNames" rows="4" placeholder="Um nome por linha" style="margin-top:8px"></textarea><button id="bulkBtn" style="margin-top:8px">Adicionar lista</button></details>
+    <div class="row" style="margin-top:12px"><button id="confirmAllBtn" class="ghost small">Confirmar todos</button><button id="unconfirmAllBtn" class="ghost small">Desmarcar todos</button><button id="cancelUnconfirmBtn" class="ghost small" style="display:none">Cancelar</button><button id="drawBtn">Sortear times</button></div>
     <p class="muted">Desmarcar todos também zera os pagamentos (pede confirmação).</p>
     <div id="plantelList"></div>
   </div>
@@ -158,26 +236,66 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
 
 <!-- PLACAR -->
 <section id="tab-placar" class="hidden">
-  <div class="card"><h2>Artilharia</h2><div class="row"><button data-range="today" class="ghost small rangeBtn">Hoje</button><button data-range="month" class="ghost small rangeBtn">Este mês</button><button data-range="all" class="ghost small rangeBtn">Geral</button><button id="waTopBtn" class="small">Enviar artilharia no WhatsApp</button></div><div id="topList"></div></div>
+  <div class="statGrid" id="topStats"></div>
+  <div class="card"><h2>🏆 Artilharia</h2>
+    <div class="row" style="justify-content:space-between"><div class="seg"><button data-range="today" class="rangeBtn active">Hoje</button><button data-range="month" class="rangeBtn">Este mês</button><button data-range="all" class="rangeBtn">Tudo</button></div></div>
+    <div id="topList" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button id="waTopBtn">Enviar artilharia no WhatsApp</button><button id="copyTopBtn" class="ghost">Copiar artilharia</button></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:14px;color:var(--gold2)">Ver texto do relatório</summary><pre id="topReport"></pre></details>
+  </div>
+  <div class="card"><h2>Adicionar gol</h2><div class="row"><select id="addGoalPlayer" style="flex:2"></select><button id="addGoalBtn">+1 gol hoje</button></div><p class="muted">Soma na artilharia de hoje, sem mudar o placar do jogo em campo.</p></div>
   <div class="card"><h2>Últimos resultados</h2><div id="resultsList"></div></div>
+  <div class="row" style="margin-bottom:14px"><button id="zeroTopBtn" class="btnGray">Zerar artilharia e resultados</button><button id="cancelZeroTopBtn" class="btnGray" style="display:none">Cancelar</button></div>
 </section>
 
 <!-- PAGAMENTOS -->
 <section id="tab-pagamentos" class="hidden">
-  <div class="card"><h2>Caixa</h2><div class="tot"><div>Saldo<br><b id="balance">R$ 0,00</b></div><div>Entradas<br><b id="inTotal">R$ 0,00</b></div><div>Saídas<br><b id="outTotal">R$ 0,00</b></div><div>Pix / Dinheiro / Cartão<br><b id="byMethod" style="font-size:14px">—</b></div></div>
-  <p class="muted" id="cashNote"></p><div class="row"><button id="waCashBtn" class="small">Resumo no WhatsApp</button><button id="csvBtn" class="ghost small">Exportar CSV</button></div></div>
+  <div class="card"><h2>Pagamentos</h2><p class="muted" id="paySubtitle" style="margin-top:-6px">R$ 20,00 por jogador confirmado</p></div>
+  <div class="card cashStriped"><h2>Saldo em caixa</h2><div class="cashBig" id="balance">R$ 0,00</div>
+    <div class="miniGrid"><div class="miniBox"><span>Entradas</span><b class="pos" id="inTotal">R$ 0,00</b></div><div class="miniBox"><span>Saídas</span><b class="neg" id="outTotal">R$ 0,00</b></div><div class="miniBox"><span>Este mês</span><b id="monthTotal">R$ 0,00</b></div></div>
+    <p class="muted" id="cashNote" style="margin:10px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button id="waCashBtn" class="small">Resumo no WhatsApp</button><button id="copyCashBtn" class="ghost small">Copiar resumo</button><button id="csvBtn" class="ghost small">Exportar CSV</button></div>
+  </div>
 
-  <div class="card"><h2>Quem pagou</h2><div class="row"><span>Valor por jogador R$</span><input type="number" id="payValue" value="20" min="0" step="1"><button id="markAllPaidBtn" class="small">Marcar todos como pagos</button></div><div id="payList"></div><p class="muted" id="payTotals"></p><div class="row"><button id="waPayBtn">Enviar relatório no WhatsApp</button><button id="copyPayBtn" class="ghost">Copiar relatório</button></div></div>
+  <div class="innerTabs"><button id="innerTabQuem" class="active">Quem pagou <span class="badge" id="unpaidBadge" style="display:none">0</span></button><button id="innerTabCaixa">Caixa e histórico</button></div>
 
-  <div class="card"><h2>Caixa e histórico</h2>
-    <div class="row"><select id="txType" style="flex:1"><option value="saida">Saída (despesa)</option><option value="entrada">Entrada</option></select><input id="txDesc" placeholder="O quê? Ex: aluguel do campo" style="flex:2"><input type="number" id="txValue" placeholder="Valor R$" style="flex:1"><input type="date" id="txDate" style="flex:1"><select id="txMethod" style="flex:1"><option>Pix</option><option>Dinheiro</option><option>Cartão</option></select><button id="addTxBtn">Lançar</button></div>
-    <div class="row" style="margin-top:10px"><select id="filterPeriod"><option value="month">Este mês</option><option value="last">Mês passado</option><option value="30">Últimos 30 dias</option><option value="all">Tudo</option></select><select id="filterKind"><option value="all">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option></select><input id="filterSearch" placeholder="Buscar..."></div>
-    <div id="txList"></div>
+  <div id="payQuem">
+    <div class="card"><h2>Quem pagou</h2>
+      <div class="payStats"><div class="miniBox"><span>Arrecadado</span><b id="statArrec" style="color:var(--gold2)">R$ 0,00</b></div><div class="miniBox"><span>Faltam</span><b id="statFalta" style="color:var(--gold2)">R$ 0,00</b></div><div class="miniBox"><span>Pagaram</span><b id="statPagaram" style="color:var(--gold2)">0/0</b></div></div>
+      <div class="progress"><i id="payProgress" style="width:0%"></i></div>
+      <div class="methodGrid" id="methodCards"></div>
+      <p class="payListTitle" id="paidTitle">Pagaram (0)</p><div id="paidList"></div>
+      <p class="payListTitle" id="unpaidTitle">Não pagaram (0)</p><div id="unpaidList"></div>
+      <div class="row" style="margin-top:12px"><button id="waPayBtn" class="waGreen">Enviar no WhatsApp</button><button id="copyPayBtn" class="ghost">Copiar relatório</button></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:14px;color:var(--gold2)">Ver relatório</summary><pre id="payReportText"></pre></details>
+      <div class="row" style="margin-top:12px"><span style="font-size:14px">Valor por jogador (R$)</span><input type="number" id="payValue" value="20" min="0" step="1"><input id="reportTitle" placeholder="Título do relatório" style="flex:2;min-width:160px"><button id="savePaySettingsBtn" class="small">Salvar valor</button></div>
+      <div class="row" style="margin-top:12px"><span style="font-size:14px">Marcar todos como pagos no</span><select id="markAllMethod" style="width:130px"><option>Pix</option><option>Dinheiro</option><option>Cartão</option></select><button id="markAllPaidBtn" class="small">Marcar confirmados como pagos</button></div>
+      <div class="row" style="margin-top:12px"><button id="zeroPayBtn" class="btnGray small">Zerar marcações (nova pelada)</button><button id="cancelZeroPayBtn" class="btnGray small" style="display:none">Cancelar</button></div>
+    </div>
+  </div>
+
+  <div id="payCaixa" class="hidden">
+    <div class="card"><h2>Lançar no caixa</h2>
+      <div class="typeToggle"><button id="txTypeSaida" class="tOut">⬇️ Despesa (saída)</button><button id="txTypeEntrada" class="tIn off">⬆️ Entrada</button></div>
+      <div class="catChips" id="txCatChips" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><input id="txDesc" placeholder="Descrição — ex: aluguel do campo" style="flex:2"><input type="number" id="txValue" placeholder="Valor R$" style="flex:1"><input type="date" id="txDate" style="flex:1"><select id="txMethod" style="flex:1"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Não informar</option></select></div>
+      <button id="addTxBtn" style="margin-top:10px;width:100%;background:var(--red);color:#fff">Lançar despesa</button>
+    </div>
+    <div class="card"><h2>Onde está o dinheiro</h2><div class="methodGrid" id="whereMoney"></div></div>
+    <div class="card"><h2>Histórico do caixa</h2>
+      <div class="catChips" id="periodChips" style="margin-bottom:8px"></div>
+      <div class="catChips" id="kindChips" style="margin-bottom:8px"></div>
+      <input id="filterSearch" placeholder="Buscar..." style="margin-bottom:8px">
+      <p class="muted" id="txTotals"></p>
+      <div id="txList"></div>
+    </div>
+    <div class="card"><h2>Despesas por categoria</h2><div id="catExpenses"></div></div>
+    <div class="card"><details><summary style="cursor:pointer;font-size:15px;font-weight:800">Resumo por mês</summary><div id="monthSummary" style="margin-top:10px"></div></details></div>
   </div>
 </section>
 </main>
-<div class="bottomWrap"><div class="drawBar"><div class="db-info"><b id="drawBarCount">0 confirmados</b><span id="drawBarSizes"></span></div><button id="drawAgainBtn">Sortear de novo</button></div>
-<nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos <span class="tabBadge" id="payBadge" style="display:none">0</span></button></nav></div>
+<div class="bottomWrap"><div class="bottomInner"><div class="drawBar"><div class="db-info"><b id="drawBarCount">0 confirmados</b><span id="drawBarSizes"></span></div><button id="drawAgainBtn">Sortear de novo</button></div>
+<nav class="tabs"><button data-tab="sorteio" class="active">⚽ Sorteio</button><button data-tab="placar">🏆 Placar</button><button data-tab="pagamentos">💰 Pagamentos <span class="tabBadge" id="payBadge" style="display:none">0</span></button></nav></div></div>
 <script src="app.js"></script>
 </body>
 </html>
