@@ -20,8 +20,8 @@ window.__reload=async()=>{ const b=$('reloadBtn'); if(b)b.textContent='Carregand
 function normalizeQueue(){
   if(!Array.isArray(state.queue)) state.queue=[];
   state.queue=state.queue.map((t,i)=>{
-    if(Array.isArray(t)) return {num:i+1,players:t};
-    if(t&&Array.isArray(t.players)) return {num:t.num||i+1,players:t.players};
+    if(Array.isArray(t)) return {num:i+1,players:t.filter(Boolean)};
+    if(t&&Array.isArray(t.players)) return {num:t.num||i+1,players:t.players.filter(Boolean)};
     return {num:i+1,players:[]};
   });
   // guarda: o jogo em campo nunca pode apontar para times que não existem mais (estado parcial/desatualizado travava a tela e o sorteio)
@@ -35,7 +35,7 @@ function doDraw(){
   if(conf.length<2){alert('Confirme pelo menos 2 jogadores.');return;}
   const sizes=teamSizes(conf.length,N); const teams=sizes.map(()=>[]);
   const adms=shuffle(conf.filter(p=>p.isAdm)), rest=shuffle(conf.filter(p=>!p.isAdm));
-  if(sizes.length>=3){ teams[0].push(adms[0]); if(adms[1])teams[1].push(adms[1]); for(let k=2;k<adms.length;k++){ teams[Math.min(2+(k-2),sizes.length-1)].push(adms[k]); } }
+  if(sizes.length>=3){ if(adms[0])teams[0].push(adms[0]); if(adms[1])teams[1].push(adms[1]); for(let k=2;k<adms.length;k++){ teams[Math.min(2+(k-2),sizes.length-1)].push(adms[k]); } }
   else { adms.forEach((a,i)=>teams[i%2].push(a)); }
   let order=[...teams.keys()]; let dir=1;
   const snakeOrder=()=>{const o=[];for(let r=0;r<Math.max(...sizes);r++){const seq=dir>0?order:[...order].reverse();seq.forEach(t=>o.push(t));dir*=-1;}return o;};
