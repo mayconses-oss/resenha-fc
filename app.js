@@ -12,9 +12,9 @@ let confirmDelMatch=new Set(), confirmDelTx=new Set(), confirmDelPlayer=new Set(
 let txTypeSel='saida', txCatSel='campo', periodSel='month', kindSel='all';
 function cfg(){try{return window.RESENHA_CONFIG||{}}catch(e){return{}}}
 function initSupabase(){const c=cfg(); if(c.SUPABASE_URL&&c.SUPABASE_ANON_KEY&&!String(c.SUPABASE_URL).includes('SEU_')&&window.supabase){try{sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);shared=true;}catch(e){sb=null;}} const n=document.getElementById('modeNotice'); if(shared){n.className='notice ok';n.textContent='Modo compartilhado ativo — todos os ADMs no mesmo link veem os mesmos dados.';} }
-function saveLocal(){localStorage.setItem('resenha-fc-v1',JSON.stringify(state));}
+function saveLocal(){localStorage.setItem('resenha-fc-v1',JSON.stringify(state)); localStorage.setItem('resenha-fc-v1-ts',String(Date.now()));}
 async function save(){ saveLocal(); if(!shared||!sb||!synced) return; try{ await sb.from('app_state').upsert({id:1,data:state,updated_at:new Date().toISOString()}); }catch(e){console.warn('Supabase save',e);} }
-async function load(){ const raw=localStorage.getItem('resenha-fc-v1'); if(raw){try{state={...state,...JSON.parse(raw)};}catch(e){}} if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); if(shared&&sb){ try{ const {data}=await sb.from('app_state').select('data').eq('id',1).single(); if(data&&data.data){ state={...state,...data.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); } synced=true; sb.channel('resenha').on('postgres_changes',{event:'*',schema:'public',table:'app_state'},p=>{ if(p.new&&p.new.data){state={...state,...p.new.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; normalizeQueue(); saveLocal(); render();}}).subscribe(); }catch(e){console.warn('Supabase load',e);} } }
+async function load(){ const raw=localStorage.getItem('resenha-fc-v1'); const localTs=+(localStorage.getItem('resenha-fc-v1-ts')||0); if(raw){try{state={...state,...JSON.parse(raw)};}catch(e){}} if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); if(shared&&sb){ try{ const {data}=await sb.from('app_state').select('data,updated_at').eq('id',1).single(); const remoteTs=data&&data.updated_at?Date.parse(data.updated_at):0; if(data&&data.data&&remoteTs>=localTs){ state={...state,...data.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; if(!state.reportTitle)state.reportTitle='RESENHA FC — Pagamentos'; normalizeQueue(); } else if(data&&data.data&&localTs>remoteTs){ synced=true; save(); } synced=true; sb.channel('resenha').on('postgres_changes',{event:'*',schema:'public',table:'app_state'},p=>{ if(p.new&&p.new.data){ const rt=p.new.updated_at?Date.parse(p.new.updated_at):0; const lt=+(localStorage.getItem('resenha-fc-v1-ts')||0); if(lt>rt) return; state={...state,...p.new.data}; if(!Array.isArray(state.extraGoals))state.extraGoals=[]; normalizeQueue(); saveLocal(); render();}}).subscribe(); }catch(e){console.warn('Supabase load',e);} } }
 window.__reload=async()=>{ const b=$('reloadBtn'); if(b)b.textContent='Carregando...'; await load(); render(); if(b)b.textContent='Recarregar dados'; };
 // ---------- números persistentes de time ----------
 function normalizeQueue(){
@@ -315,8 +315,9 @@ window.__togglePay=id=>{const p=state.players.find(x=>x.id===id); if(p.paid) win
 window.__editPlayer=id=>{const p=state.players.find(x=>x.id===id);const n=prompt('Nome:',p.name);if(n)p.name=n.trim();const s=prompt('Habilidade 1-5:',p.skill);if(s)p.skill=Math.min(5,Math.max(1,+s||p.skill));save();render();};
 window.__delPlayer=id=>{ if(!confirmDelPlayer.has(id)){ confirmDelPlayer.add(id); render(); return; } confirmDelPlayer.delete(id); state.players=state.players.filter(x=>x.id!==id);save();render();};
 window.__cancelDelPlayer=id=>{confirmDelPlayer.delete(id);render();};
-window.__setMethod=(id,m)=>{const p=state.players.find(x=>x.id===id); const wasPaid=p.paid; p.paid=true; p.method=m; p.payValue=state.payValue; if(!wasPaid){state.transactions.push({id:uid(),type:'entrada',desc:`Pagamento — ${p.name}`,cat:'pagamento de atleta',value:+p.payValue||state.payValue,date:todayStr(),method:m});} else {const tx=state.transactions.find(t=>t.desc===`Pagamento — ${p.name}`); if(tx)tx.method=m;} save();render();};
-window.__unpay=id=>{const p=state.players.find(x=>x.id===id);p.paid=false;p.method=null;state.transactions=state.transactions.filter(t=>t.desc!==`Pagamento — ${p.name}`);save();render();};
+function payTxFor(name){ return state.transactions.find(t=>t.desc===`Pagamento — ${name}` && t.date===todayStr()); }
+window.__setMethod=(id,m)=>{const p=state.players.find(x=>x.id===id); p.paid=true; p.method=m; p.payValue=state.payValue; const tx=payTxFor(p.name); if(tx){tx.method=m; tx.value=+p.payValue||state.payValue;} else {state.transactions.push({id:uid(),type:'entrada',desc:`Pagamento — ${p.name}`,cat:'pagamento de atleta',value:+p.payValue||state.payValue,date:todayStr(),method:m});} save();render();};
+window.__unpay=id=>{const p=state.players.find(x=>x.id===id);p.paid=false;p.method=null;save();render();};
 window.__delMatch=id=>{ if(!confirmDelMatch.has(id)){ confirmDelMatch.add(id); render(); return; } confirmDelMatch.delete(id); state.matches=state.matches.filter(x=>x.id!==id);save();render();};
 window.__cancelDelMatch=id=>{confirmDelMatch.delete(id);render();};
 window.__editTx=id=>{const t=state.transactions.find(x=>x.id===id);const d=prompt('Descrição:',t.desc);if(d)t.desc=d;const v=prompt('Valor:',t.value);if(v)t.value=+v;save();render();};
@@ -340,9 +341,9 @@ $('bulkBtn').onclick=()=>{const lines=$('bulkNames').value.split('\n').map(s=>s.
 $('confirmAllBtn').onclick=()=>{state.players.forEach(p=>p.confirmed=true);save();render();};
 $('unconfirmAllBtn').onclick=()=>{
   const b=$('unconfirmAllBtn');
-  if(state.players.some(p=>p.paid)&&!confirmUnconfirm){ confirmUnconfirm=true; b.textContent='Confirmar: desmarcar todos e zerar marcações'; b.className='confirmRed small'; $('cancelUnconfirmBtn').style.display='inline-block'; return; }
+  if(!confirmUnconfirm){ confirmUnconfirm=true; b.textContent='Confirmar: desmarcar todos'; b.className='confirmRed small'; $('cancelUnconfirmBtn').style.display='inline-block'; return; }
   confirmUnconfirm=false; b.textContent='Desmarcar todos'; b.className='ghost small'; $('cancelUnconfirmBtn').style.display='none';
-  state.players.forEach(p=>{p.confirmed=false; if(p.paid){p.paid=false;p.method=null;}}); state.transactions=state.transactions.filter(t=>!t.desc.startsWith('Pagamento — ')); save();render();
+  state.players.forEach(p=>{p.confirmed=false;}); save();render();
 };
 $('cancelUnconfirmBtn').onclick=()=>{confirmUnconfirm=false;const b=$('unconfirmAllBtn');b.textContent='Desmarcar todos';b.className='ghost small';$('cancelUnconfirmBtn').style.display='none';};
 $('drawBtn').onclick=doDraw;
@@ -375,12 +376,12 @@ $('zeroTopBtn').onclick=()=>{
 $('cancelZeroTopBtn').onclick=()=>{confirmZeroTop=false;const b=$('zeroTopBtn');b.textContent='Zerar artilharia e resultados';b.className='btnGray';$('cancelZeroTopBtn').style.display='none';};
 $('payValue').onchange=e=>{state.payValue=+e.target.value||20;save();render();};
 $('savePaySettingsBtn').onclick=()=>{state.payValue=+$('payValue').value||20; state.reportTitle=$('reportTitle').value.trim()||'RESENHA FC — Pagamentos'; $('reportTitle').value=state.reportTitle; save(); render(); alert('Valor e título salvos.');};
-$('markAllPaidBtn').onclick=()=>{const m=$('markAllMethod').value; state.players.filter(p=>p.confirmed&&!p.paid).forEach(p=>{p.paid=true;p.method=m;p.payValue=state.payValue;state.transactions.push({id:uid(),type:'entrada',desc:`Pagamento — ${p.name}`,cat:'pagamento de atleta',value:+p.payValue,date:todayStr(),method:m});});save();render();};
+$('markAllPaidBtn').onclick=()=>{const m=$('markAllMethod').value; state.players.filter(p=>p.confirmed&&!p.paid).forEach(p=>{p.paid=true;p.method=m;p.payValue=state.payValue;const tx=payTxFor(p.name); if(tx){tx.method=m; tx.value=+p.payValue;} else {state.transactions.push({id:uid(),type:'entrada',desc:`Pagamento — ${p.name}`,cat:'pagamento de atleta',value:+p.payValue,date:todayStr(),method:m});}});save();render();};
 $('zeroPayBtn').onclick=()=>{
   const b=$('zeroPayBtn');
   if(!confirmZeroPay){ confirmZeroPay=true; b.textContent='Confirmar: zerar marcações'; b.className='confirmRed small'; $('cancelZeroPayBtn').style.display='inline-block'; return; }
   confirmZeroPay=false; b.textContent='Zerar marcações (nova pelada)'; b.className='btnGray small'; $('cancelZeroPayBtn').style.display='none';
-  state.players.forEach(p=>{if(p.paid){p.paid=false;p.method=null;}}); state.transactions=state.transactions.filter(t=>!t.desc.startsWith('Pagamento — ')); save(); render();
+  state.players.forEach(p=>{if(p.paid){p.paid=false;p.method=null;}}); save(); render();
 };
 $('cancelZeroPayBtn').onclick=()=>{confirmZeroPay=false;const b=$('zeroPayBtn');b.textContent='Zerar marcações (nova pelada)';b.className='btnGray small';$('cancelZeroPayBtn').style.display='none';};
 $('waPayBtn').onclick=()=>shareText(payReport());

@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-:root{--bg:#041f13;--field:#052e1b;--field2:#07402a;--card:#0a3822;--card2:#0e472b;--text:#f7f2dc;--dim:#aec9ae;--line:#1f5c39;--gold:#d9a92c;--gold2:#f0c94e;--gold3:#f6dd8a;--yellow:#e8c547;--red:#dc2626;--green:#34d399}
+:root{color-scheme:dark;--bg:#041f13;--field:#052e1b;--field2:#07402a;--card:#0a3822;--card2:#0e472b;--text:#f7f2dc;--dim:#aec9ae;--line:#1f5c39;--gold:#d9a92c;--gold2:#f0c94e;--gold3:#f6dd8a;--yellow:#e8c547;--red:#dc2626;--green:#34d399}
 *{box-sizing:border-box} body{margin:0;font-family:'Archivo',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(800px 400px at 50% -10%,rgba(217,169,44,.18),transparent),var(--bg);color:var(--text);min-height:100vh}
 header{max-width:768px;margin:12px auto 0;padding:14px;display:flex;gap:14px;align-items:center;background:var(--field);border:1px solid rgba(217,169,44,.6);border-radius:16px}
 header img{width:80px;height:80px;object-fit:cover;border-radius:16px;border:2px solid var(--gold)}
@@ -26,6 +26,9 @@ main.pad-sm{padding-bottom:112px}
 .muted{color:var(--dim);font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 input,select,textarea{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit}
+select option{color:#1a1a1a;background:#fff}
+input::placeholder,textarea::placeholder{color:var(--dim);opacity:1}
+input[type=date]{color:var(--text)}
 input[type=number]{width:90px}
 button{border:0;border-radius:999px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;background:var(--gold);color:#231a00;font-family:inherit}
 button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
@@ -230,7 +233,7 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
     </div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-size:14px;color:var(--gold2)">Colar lista de nomes</summary><textarea id="bulkNames" rows="4" placeholder="Um nome por linha" style="margin-top:8px"></textarea><button id="bulkBtn" style="margin-top:8px">Adicionar lista</button></details>
     <div class="row" style="margin-top:12px"><button id="confirmAllBtn" class="ghost small">Confirmar todos</button><button id="unconfirmAllBtn" class="ghost small">Desmarcar todos</button><button id="cancelUnconfirmBtn" class="ghost small" style="display:none">Cancelar</button><button id="drawBtn">Sortear times</button></div>
-    <p class="muted">Desmarcar todos também zera os pagamentos (pede confirmação).</p>
+    <p class="muted">Desmarcar todos só tira os jogadores do sorteio — os pagamentos ficam guardados no caixa.</p>
     <div id="plantelList"></div>
   </div>
 </section>
@@ -279,7 +282,7 @@ pre{white-space:pre-wrap;background:#041f15;padding:12px;border-radius:10px;font
     <div class="card"><h2>Lançar no caixa</h2>
       <div class="typeToggle"><button id="txTypeSaida" class="tOut">⬇️ Despesa (saída)</button><button id="txTypeEntrada" class="tIn off">⬆️ Entrada</button></div>
       <div class="catChips" id="txCatChips" style="margin-top:10px"></div>
-      <div class="row" style="margin-top:10px"><input id="txDesc" placeholder="Descrição — ex: aluguel do campo" style="flex:2"><input type="number" id="txValue" placeholder="Valor R$" style="flex:1"><input type="date" id="txDate" style="flex:1"><select id="txMethod" style="flex:1"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Não informar</option></select></div>
+      <div class="row" style="margin-top:10px"><input id="txDesc" placeholder="Descrição — ex: aluguel do campo" style="flex:1 1 100%"><input type="number" id="txValue" placeholder="Valor R$" style="flex:1;min-width:110px"><input type="date" id="txDate" style="flex:1;min-width:140px"><select id="txMethod" style="flex:1;min-width:130px"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Não informar</option></select></div>
       <button id="addTxBtn" style="margin-top:10px;width:100%;background:var(--red);color:#fff">Lançar despesa</button>
     </div>
     <div class="card"><h2>Onde está o dinheiro</h2><div class="methodGrid" id="whereMoney"></div></div>
