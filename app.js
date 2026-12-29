@@ -35,13 +35,45 @@ function doDraw(){
   if(conf.length<2){alert('Confirme pelo menos 2 jogadores.');return;}
   const sizes=teamSizes(conf.length,N); const teams=sizes.map(()=>[]);
   const adms=shuffle(conf.filter(p=>p.isAdm)), rest=shuffle(conf.filter(p=>!p.isAdm));
+  // Equilíbrio por nível: ordena do mais forte ao mais fraco (o embaralhamento acima mantém a ordem aleatória dentro do mesmo nível, então o sorteio muda a cada vez)
+  rest.sort((a,b)=>(+b.skill||0)-(+a.skill||0));
   if(sizes.length>=3){ if(adms[0])teams[0].push(adms[0]); if(adms[1])teams[1].push(adms[1]); for(let k=2;k<adms.length;k++){ teams[Math.min(2+(k-2),sizes.length-1)].push(adms[k]); } }
   else { adms.forEach((a,i)=>teams[i%2].push(a)); }
-  let order=[...teams.keys()]; let dir=1;
+  // A sobra (time incompleto, quando existe) fica de fora do sorteio e recebe uma mistura de níveis (um de cada: 5, 4, 3...):
+  // assim os 3 estrelas não ficam todos esperando na sobra e o time completado não sai forte demais.
+  const sobraIdx=(sizes.length>1&&sizes[0]===N&&sizes[sizes.length-1]<N)?sizes.length-1:-1;
+  if(sobraIdx>=0){
+    const byLevel={}; rest.forEach(p=>{const s=+p.skill||0;(byLevel[s]=byLevel[s]||[]).push(p);});
+    const levels=Object.keys(byLevel).map(Number).sort((a,b)=>b-a);
+    let need=sizes[sobraIdx];
+    while(need>0){
+      let took=false;
+      for(const lv of levels){
+        if(need<=0)break;
+        const p=byLevel[lv].shift();
+        if(p){ teams[sobraIdx].push(p); const ix=rest.indexOf(p); if(ix>=0)rest.splice(ix,1); need--; took=true; }
+      }
+      if(!took)break;
+    }
+  }
+  let order=shuffle(teams.map((_,i)=>i).filter(i=>i!==sobraIdx)); let dir=1;
   const snakeOrder=()=>{const o=[];for(let r=0;r<Math.max(...sizes);r++){const seq=dir>0?order:[...order].reverse();seq.forEach(t=>o.push(t));dir*=-1;}return o;};
   const seq=snakeOrder(); let ri=0;
-  for(const t of seq){ while(teams[t].length<sizes[t] && ri<rest.length){ teams[t].push(rest[ri++]); } }
-  teams.forEach((t,i)=>{while(t.length<sizes[i]&&ri<rest.length)t.push(rest[ri++]);});
+  for(const t of seq){ if(teams[t].length<sizes[t] && ri<rest.length){ teams[t].push(rest[ri++]); } }
+  teams.forEach((t,i)=>{if(i!==sobraIdx)while(t.length<sizes[i]&&ri<rest.length)t.push(rest[ri++]);});
+  // Reforço do equilíbrio: nenhum time completo fica com mais jogadores 3 estrelas do que 5 estrelas, quando os totais permitem (não mexe em ADM nem na sobra).
+  // Troca um 3 do time desbalanceado por um 4 de um time com folga: o time fraco ganha 1 ponto e o outro continua equilibrado.
+  for(let tries=0;tries<20;tries++){
+    const bad=teams.findIndex((t,i)=>i!==sobraIdx&&t.filter(p=>+p.skill===3).length>t.filter(p=>+p.skill===5).length);
+    if(bad<0)break;
+    let good=-1, p4=null;
+    for(let i=0;i<teams.length;i++){ if(i===bad||i===sobraIdx)continue; const t=teams[i]; if(t.filter(p=>+p.skill===5).length-t.filter(p=>+p.skill===3).length<1)continue; const c=t.find(p=>+p.skill===4&&!p.isAdm); if(c){good=i;p4=c;break;} }
+    if(good<0)break;
+    const p3=teams[bad].find(p=>+p.skill===3&&!p.isAdm);
+    if(!p3||!p4)break;
+    teams[bad][teams[bad].indexOf(p3)]=p4;
+    teams[good][teams[good].indexOf(p4)]=p3;
+  }
   state.queue=teams.map((players,i)=>({num:i+1,players})); state.current=teams.length>=2?[0,1]:null; state.score={a:0,b:0}; state.goals=[]; state.confirmEnd=false; state.pendingEnd=false;
   save(); render();
 }
@@ -232,21 +264,21 @@ function monthTotals(ym){let inn=0,out=0;state.transactions.forEach(t=>{if(!t.da
 function renderPay(){
   const t=totals(); $('balance').textContent=BRL(t.bal); $('inTotal').textContent=BRL(t.inn); $('outTotal').textContent=BRL(t.out);
   const ym=ymStr(); const mt=monthTotals(ym); $('monthTotal').textContent=BRL(mt.bal);
-  const conf=state.players.filter(p=>p.confirmed), paid=state.players.filter(p=>p.paid), unpaidConf=conf.filter(p=>!p.paid);
+  const conf=state.players.filter(p=>p.confirmed), paid=state.players.filter(p=>p.paid), unpaidConf=state.players.filter(p=>!p.paid);
   const arrec=paid.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
   const falta=unpaidConf.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
-  $('cashNote').textContent=unpaidConf.length?`A receber: ${BRL(falta)} (${unpaidConf.length} jogador${unpaidConf.length===1?'':'es'} ainda não pagaram)`:'Todos os confirmados pagaram.';
+  $('cashNote').textContent=unpaidConf.length?`A receber: ${BRL(falta)} (${unpaidConf.length} jogador${unpaidConf.length===1?'':'es'} ainda não pagaram)`:'Todos pagaram.';
   $('paySubtitle').textContent=`${BRL(state.payValue)} por jogador confirmado`;
   const ub=$('unpaidBadge'); ub.textContent=unpaidConf.length; ub.style.display=unpaidConf.length?'inline-block':'none';
-  $('statArrec').textContent=BRL(arrec); $('statFalta').textContent=BRL(falta); $('statPagaram').textContent=`${paid.length}/${conf.length}`;
-  $('payProgress').style.width=conf.length?Math.round(paid.length/conf.length*100)+'%':'0%';
+  $('statArrec').textContent=BRL(arrec); $('statFalta').textContent=BRL(falta); $('statPagaram').textContent=`${paid.length}/${state.players.length}`;
+  $('payProgress').style.width=state.players.length?Math.round(paid.length/state.players.length*100)+'%':'0%';
   const byMethod={Pix:0,Dinheiro:0,'Cartão':0}; paid.forEach(p=>{const m=p.method||'Pix'; byMethod[m]=(byMethod[m]||0)+(+p.payValue||state.payValue);});
   $('methodCards').innerHTML=Object.entries(byMethod).map(([k,v])=>`<div class="methodCard"><span>${k}</span><b>${BRL(v)}</b></div>`).join('');
   const sorted=[...state.players].sort((a,b)=>norm(a.name).localeCompare(norm(b.name)));
   $('paidTitle').textContent=`Pagaram (${paid.length})`;
   $('paidList').innerHTML=sorted.filter(p=>p.paid).map(p=>`<div class="payLine"><span>✅ ${p.name}</span><span class="row"><span class="chip on">${p.method||'Pix'}</span><button class="small ghost" onclick="window.__setMethod('${p.id}','Pix')">Pix</button><button class="small ghost" onclick="window.__setMethod('${p.id}','Dinheiro')">Dinheiro</button><button class="small ghost" onclick="window.__setMethod('${p.id}','Cartão')">Cartão</button><button class="small danger" onclick="window.__unpay('${p.id}')">Desmarcar</button></span></div>`).join('')||'<p class="muted">Ninguém pagou ainda.</p>';
   $('unpaidTitle').textContent=`Não pagaram (${unpaidConf.length})`;
-  $('unpaidList').innerHTML=sorted.filter(p=>p.confirmed&&!p.paid).map(p=>`<div class="payLine"><span>❌ ${p.name}</span><span class="row"><button class="small" onclick="window.__setMethod('${p.id}','Pix')">Pix</button><button class="small" onclick="window.__setMethod('${p.id}','Dinheiro')">Dinheiro</button><button class="small" onclick="window.__setMethod('${p.id}','Cartão')">Cartão</button></span></div>`).join('')||'<p class="muted">Todos os confirmados pagaram.</p>';
+  $('unpaidList').innerHTML=sorted.filter(p=>!p.paid).map(p=>`<div class="payLine"><span>❌ ${p.name}</span><span class="row"><button class="small" onclick="window.__setMethod('${p.id}','Pix')">Pix</button><button class="small" onclick="window.__setMethod('${p.id}','Dinheiro')">Dinheiro</button><button class="small" onclick="window.__setMethod('${p.id}','Cartão')">Cartão</button></span></div>`).join('')||'<p class="muted">Todos pagaram.</p>';
   $('payReportText').textContent=payReport();
 }
 function renderTx(){
@@ -286,13 +318,13 @@ function renderTx(){
   const ab=$('addTxBtn'); ab.textContent=txTypeSel==='saida'?'Lançar despesa':'Lançar entrada'; ab.style.background=txTypeSel==='saida'?'var(--red)':'var(--gold)'; ab.style.color=txTypeSel==='saida'?'#fff':'#231a00';
 }
 function payReport(){
-  const paid=state.players.filter(p=>p.paid), unpaid=state.players.filter(p=>p.confirmed&&!p.paid);
+  const paid=state.players.filter(p=>p.paid), unpaid=state.players.filter(p=>!p.paid);
   const by={}; paid.forEach(p=>{by[p.method||'Sem forma']=(by[p.method||'Sem forma']||0)+(+p.payValue||state.payValue);});
   const total=paid.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
   return `*${state.reportTitle||'RESENHA FC — Pagamentos'} ${todayStr()}*\n\n*Pagaram:*\n${paid.map(p=>`✅ ${p.name} — ${p.method||'Sem forma'} — ${BRL(+p.payValue||state.payValue)}`).join('\n')||'Ninguém ainda'}\n\n*Não pagaram:*\n${unpaid.map(p=>`❌ ${p.name}`).join('\n')||'Todos pagaram'}\n\n${Object.entries(by).map(([k,v])=>`${k==='Pix'?'💳':k==='Dinheiro'?'💵':k==='Cartão'?'💳':'•'} ${k}: *${BRL(v)}*`).join('\n')}\n*Total arrecadado: ${BRL(total)}*\n*Faltam: ${BRL(unpaid.reduce((s,p)=>s+(+p.payValue||state.payValue),0))}*`;
 }
 function cashSummary(){
-  const t=totals(); const conf=state.players.filter(p=>p.confirmed), unpaidConf=conf.filter(p=>!p.paid);
+  const t=totals(); const unpaidConf=state.players.filter(p=>!p.paid);
   const falta=unpaidConf.reduce((s,p)=>s+(+p.payValue||state.payValue),0);
   return `*RESENHA FC — Caixa ${todayStr()}*\nSaldo: ${BRL(t.bal)}\nEntradas: ${BRL(t.inn)}\nSaídas: ${BRL(t.out)}\nA receber: ${BRL(falta)}`;
 }
